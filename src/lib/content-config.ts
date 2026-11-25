@@ -1,6 +1,6 @@
 // Client-safe description of the dashboard-managed content types (no database imports).
 
-export type FieldType = "text" | "textarea" | "date" | "select" | "url" | "image" | "file" | "checkbox";
+export type FieldType = "text" | "textarea" | "date" | "select" | "url" | "image" | "images" | "file" | "checkbox";
 
 export type Field = {
   key: string;
@@ -12,6 +12,10 @@ export type Field = {
   options?: { value: string; label: string }[];
   /** Somali translation field is stored under `${key}_so` and edited alongside. */
   bilingual?: boolean;
+  /** Stored with the item but not shown in the edit form. */
+  hidden?: boolean;
+  /** Image fields: width divided by height of the crop frame (default 16:9). */
+  aspect?: number;
 };
 
 export type ContentType =
@@ -81,6 +85,7 @@ export const CONTENT_CONFIG: Record<ContentType, ContentConfig> = {
       { key: "end_date", label: "End date", type: "date", help: "Leave empty for ongoing projects." },
       { key: "location", label: "Location", type: "text", placeholder: "e.g. Mogadishu" },
       { key: "description", label: "Description", type: "textarea", required: true, bilingual: true },
+      { key: "report", label: "Project report", type: "textarea", bilingual: true, help: "Separate paragraphs with a blank line. Start a heading with ## followed by a space." },
       { key: "image_url", label: "Photo (approved images only)", type: "image" },
     ],
   },
@@ -124,7 +129,7 @@ export const CONTENT_CONFIG: Record<ContentType, ContentConfig> = {
       { key: "name", label: "Name", type: "text", required: true },
       { key: "role", label: "Role / organization", type: "text", placeholder: "e.g. Program participant" },
       { key: "quote", label: "Testimonial", type: "textarea", required: true, bilingual: true },
-      { key: "photo_url", label: "Photo (only with consent)", type: "image" },
+      { key: "photo_url", label: "Photo (only with consent)", type: "image", aspect: 1 },
       {
         key: "consent",
         label: "Written consent to publish this testimonial (and photo) was received",
@@ -184,11 +189,14 @@ export const CONTENT_CONFIG: Record<ContentType, ContentConfig> = {
     description: "Team members with their photos and details, shown on the About page.",
     titleKey: "name",
     subtitleKey: "role",
-    emptyHint: "Add team members with their approved photo and role. They appear in the order you add them.",
+    emptyHint:
+      "Add team members with their approved photo and role. Use the up and down arrows to change the order.",
     fields: [
       { key: "name", label: "Full name", type: "text", required: true },
       { key: "role", label: "Role", type: "text", required: true, bilingual: true },
-      { key: "photo_url", label: "Photo", type: "image" },
+      // Set with the up/down arrows in the dashboard list, not typed.
+      { key: "position", label: "Position order", type: "text", hidden: true },
+      { key: "photo_url", label: "Photo", type: "image", aspect: 4 / 5 },
       { key: "bio", label: "Short bio", type: "textarea", bilingual: true },
     ],
   },

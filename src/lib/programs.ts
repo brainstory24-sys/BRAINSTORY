@@ -6,15 +6,22 @@ export { DEFAULT_PROGRAMS, PROGRAM_ICONS, type Program } from "@/lib/program-dat
 export async function getAllPrograms(): Promise<Program[]> {
   const { programs } = await getCollections();
   const docs = await programs.find({}).sort({ sort_order: 1, created_at: 1 }).toArray();
-  return docs.map((doc) => ({
-    id: doc._id,
-    title: doc.title,
-    description: doc.description,
-    icon: doc.icon,
-    image_url: doc.image_url ?? "",
-    status: doc.status,
-    sort_order: doc.sort_order,
-  }));
+  return docs.map((doc) => {
+    // Programs imported from the built-in list keep their Somali text until it is edited.
+    const builtIn = DEFAULT_PROGRAMS.find((program) => program.title === doc.title);
+    return {
+      id: doc._id,
+      title: doc.title,
+      description: doc.description,
+      title_so: doc.title_so || builtIn?.title_so || "",
+      description_so:
+        doc.description_so || (builtIn?.description === doc.description ? builtIn.description_so : "") || "",
+      icon: doc.icon,
+      image_url: doc.image_url ?? "",
+      status: doc.status,
+      sort_order: doc.sort_order,
+    };
+  });
 }
 
 /**

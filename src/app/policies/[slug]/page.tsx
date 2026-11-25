@@ -3,8 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { getPublicPolicy } from "@/lib/content";
-import { getDictionary, getLang, localized, paragraphs } from "@/lib/i18n";
+import RelatedContent from "@/components/RelatedContent";
+import { getPublicPolicy, listPublicContent } from "@/lib/content";
+import { getDictionary, getLang, localized, paragraphs, pick } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function PolicyPage({ params }: PolicyPageProps) {
     notFound();
   }
 
-  const lang = await getLang();
+  const [lang, policies] = await Promise.all([getLang(), listPublicContent("policies")]);
   const t = getDictionary(lang);
   const body = paragraphs(localized(policy, "body", lang));
 
@@ -51,6 +52,13 @@ export default async function PolicyPage({ params }: PolicyPageProps) {
         </div>
       </article>
 
+      <RelatedContent
+        title={pick(lang, "More policies", "Siyaasado kale")}
+        items={policies.filter((item) => item.id !== policy.id).slice(0, 3).map((item) => ({
+          href: `/policies/${encodeURIComponent(String(item.slug))}`,
+          title: localized(item, "title", lang),
+        }))}
+      />
       <Footer />
     </main>
   );

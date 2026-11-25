@@ -1,3 +1,4 @@
+import { requireAdminProfile } from "@/lib/auth";
 import type { Metadata } from "next";
 import Link from "next/link";
 import CategoriesManager from "@/components/categories/CategoriesManager";
@@ -8,6 +9,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AppCategoriesPage() {
+  await requireAdminProfile();
   const { categories } = await getCollections();
   const categoryDocs = await categories.find({}).sort({ name: 1 }).toArray();
   const data = categoryDocs.map((doc) => ({

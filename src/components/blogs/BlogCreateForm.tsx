@@ -7,11 +7,11 @@ import RichTextViewer from "@/components/editor/RichTextViewer";
 import CoverImageField from "@/components/admin/CoverImageField";
 import { isValidImageUrl } from "@/lib/images";
 import { showToast } from "@/lib/toast";
-import type { BlogAuthor, BlogCategory } from "@/lib/blogs";
+import { BLOG_AUTHOR } from "@/lib/site-config";
+import type { BlogCategory } from "@/lib/blogs";
 
 type BlogCreateFormProps = {
   categories: BlogCategory[];
-  authors: BlogAuthor[];
 };
 
 function slugify(value: string): string {
@@ -23,7 +23,7 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export default function BlogCreateForm({ categories, authors }: BlogCreateFormProps) {
+export default function BlogCreateForm({ categories }: BlogCreateFormProps) {
   const EMPTY_EDITOR_JSON = '{"type":"doc","content":[{"type":"paragraph"}]}';
   const router = useRouter();
   const [title, setTitle] = useState("");
@@ -31,7 +31,7 @@ export default function BlogCreateForm({ categories, authors }: BlogCreateFormPr
   const [content, setContent] = useState(EMPTY_EDITOR_JSON);
   const [smallDescription, setSmallDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
-  const [authorId, setAuthorId] = useState("");
+  const [authorId] = useState("");
   const [status, setStatus] = useState<"draft" | "published">("draft");
   const [featured, setFeatured] = useState(false);
   const [categoryId, setCategoryId] = useState("");
@@ -149,19 +149,11 @@ export default function BlogCreateForm({ categories, authors }: BlogCreateFormPr
 
       <label className="flex flex-col gap-2">
         <span className="text-sm font-semibold">Author</span>
-        <select
-          className="h-12 rounded-lg border border-neutral-soft dark:border-slate-700 bg-transparent px-4 focus:outline-none focus:ring-2 focus:ring-accent/50"
-          name="author_id"
-          onChange={(event) => setAuthorId(event.target.value)}
-          value={authorId}
-        >
-          <option value="">Current logged-in user</option>
-          {authors.map((author) => (
-            <option key={author.id} value={author.id}>
-              {author.full_name} (@{author.username})
-            </option>
-          ))}
-        </select>
+        <input
+          className="h-12 rounded-lg border border-neutral-soft bg-slate-50 px-4 text-slate-600 dark:border-slate-700 dark:bg-slate-800"
+          readOnly
+          value={BLOG_AUTHOR}
+        />
       </label>
 
       <label className="flex flex-col gap-2 md:col-span-2">

@@ -11,7 +11,7 @@ type NavItem = { href: string; label: string; icon: string; adminOnly?: boolean 
 
 const navItems: NavItem[] = [
   { href: "/app/dashboard", label: "Dashboard", icon: "dashboard", adminOnly: true },
-  { href: "/app/blogs", label: "Articles", icon: "article" },
+  { href: "/app/blogs", label: "Blog", icon: "article" },
   { href: "/app/categories", label: "Categories", icon: "folder", adminOnly: true },
   { href: "/app/programs", label: "Programs", icon: "volunteer_activism", adminOnly: true },
   { href: "/app/content/projects", label: "Projects", icon: "work", adminOnly: true },
@@ -20,6 +20,8 @@ const navItems: NavItem[] = [
   { href: "/app/content/policies", label: "Policies", icon: "policy", adminOnly: true },
   { href: "/app/content/resources", label: "Resources", icon: "library_books", adminOnly: true },
   { href: "/app/content/partners", label: "Partners", icon: "handshake", adminOnly: true },
+  { href: "/app/messages", label: "Messages", icon: "mail", adminOnly: true },
+  { href: "/app/subscribers", label: "Subscribers", icon: "mark_email_read", adminOnly: true },
   { href: "/app/content/team", label: "Team", icon: "groups", adminOnly: true },
   { href: "/app/site", label: "Organization", icon: "apartment", adminOnly: true },
   { href: "/app/profiles", label: "Users", icon: "group", adminOnly: true },
@@ -40,6 +42,8 @@ const NAV_GROUPS: { title: string; hrefs: string[] }[] = [
       "/app/content/policies",
       "/app/content/resources",
       "/app/content/partners",
+      "/app/messages",
+      "/app/subscribers",
     ],
   },
   {
@@ -56,7 +60,7 @@ const roleLabels: Record<string, string> = {
 
 const crumbLabels: Record<string, string> = {
   dashboard: "Dashboard",
-  blogs: "Articles",
+  blogs: "Blog",
   categories: "Categories",
   programs: "Programs",
   projects: "Projects",
@@ -66,6 +70,8 @@ const crumbLabels: Record<string, string> = {
   site: "Organization",
   resources: "Resources",
   partners: "Partners",
+  messages: "Messages",
+  subscribers: "Subscribers",
   team: "Team",
   profiles: "Users",
   settings: "Settings",
@@ -83,6 +89,8 @@ type AdminShellProps = {
   avatarUrl: string | null;
   role: string;
   notifications: ShellNotifications;
+  /** Unread messages from the Contact page. */
+  messageCount: number;
   logoutAction: () => Promise<void>;
   children: React.ReactNode;
 };
@@ -92,6 +100,7 @@ export default function AdminShell({
   avatarUrl,
   role,
   notifications,
+  messageCount,
   logoutAction,
   children,
 }: AdminShellProps) {
@@ -304,6 +313,22 @@ export default function AdminShell({
                 </span>
               </button>
 
+              {isAdmin ? (
+                <Link
+                  aria-label={`Messages${messageCount > 0 ? `, ${messageCount} unread` : ""}`}
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-soft hover:bg-slate-50"
+                  href="/app/messages"
+                  title="Messages"
+                >
+                  <span className="material-symbols-outlined text-[20px]">mail</span>
+                  {messageCount > 0 ? (
+                    <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-white">
+                      {messageCount > 99 ? "99+" : messageCount}
+                    </span>
+                  ) : null}
+                </Link>
+              ) : null}
+
               <div className="relative">
                 <button
                   aria-label="Notifications"
@@ -364,7 +389,7 @@ export default function AdminShell({
                   // eslint-disable-next-line @next/next/no-img-element
                   <img alt={fullName} className="h-10 w-10 rounded-full object-cover" src={avatarUrl} />
                 ) : (
-                  <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary to-accent text-white grid place-items-center text-sm font-bold">
+                  <div className="h-10 w-10 rounded-full bg-primary text-white grid place-items-center text-sm font-bold">
                     {initials || "A"}
                   </div>
                 )}

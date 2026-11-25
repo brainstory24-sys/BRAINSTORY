@@ -1,10 +1,12 @@
 import { revalidatePath } from "next/cache";
-import { NextResponse } from "next/server";
+import { badRequest, isSafeEditorContent, limited, readJson } from "@/lib/api-guard";
+import { NextResponse, after } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getSessionProfile } from "@/lib/auth";
 import { isValidImageUrl } from "@/lib/images";
 import { getCollections } from "@/lib/db/mongodb";
 import { slugify } from "@/lib/blogs";
+import { notifySubscribersOfArticle } from "@/lib/subscribers";
 
 type CreateBlogPayload = {
   title?: string;
@@ -27,12 +29,16 @@ async function getCurrentUserWithRole() {
 }
 
 export async function POST(request: Request) {
+  const blocked = limited(request, "api-write", 90, 60_000);
+  if (blocked) return blocked;
+
   const { user, role } = await getCurrentUserWithRole();
   if (!user || !role || !["author", "admin", "super_admin"].includes(role)) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json()) as CreateBlogPayload;
+  const payload = await readJson<CreateBlogPayload>(request);
+  if (!payload) return badRequest();
   const title = String(payload.title ?? "").trim();
   const smallDescription = String(payload.small_description ?? "").trim();
   const content = String(payload.content ?? "").trim();
@@ -41,6 +47,13 @@ export async function POST(request: Request) {
   const requestedAuthorId = payload.author_id ? String(payload.author_id).trim() : null;
   const featured = Boolean(payload.featured);
   const status = payload.status === "published" ? "published" : "draft";
+
+  if (title.length > 200 || smallDescription.length > 600 || content.length > 1_500_000) {
+    return badRequest("One of the fields is too long.");
+  }
+  if (!isSafeEditorContent(content)) {
+    return badRequest("The article content is not valid.");
+  }
 
   if (!title || !smallDescription || !content) {
     return NextResponse.json(
@@ -56,7 +69,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const computedSlug = slugify(payload.slug?.trim() ? payload.slug : title);
+  if (payload.slug != null && typeof payload.slug !== "string") return badRequest("Invalid slug.");
+  const computedSlug = slugify(payload.slug?.trim() || title);
   if (!computedSlug) {
     return NextResponse.json({ success: false, error: "Unable to generate valid slug" }, { status: 400 });
   }
@@ -73,8 +87,9 @@ export async function POST(request: Request) {
       : user.id;
 
   const now = new Date().toISOString();
+  const blogId = randomUUID();
   await blogs.insertOne({
-    _id: randomUUID(),
+    _id: blogId,
     title,
     slug: computedSlug,
     small_description: smallDescription,
@@ -93,5 +108,7 @@ export async function POST(request: Request) {
   revalidatePath("/articles");
   revalidatePath("/");
   revalidatePath("/app/dashboard");
+  // Email subscribers after the response is sent (once per article).
+  if (status === "published") after(() => notifySubscribersOfArticle(blogId));
   return NextResponse.json({ success: true });
 }

@@ -1,3 +1,4 @@
+import "server-only";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -18,13 +19,15 @@ async function uploadToImageKit(file: File, privateKey: string): Promise<string>
 
   const response = await fetch(IMAGEKIT_UPLOAD_URL, {
     method: "POST",
+    redirect: "error",
     headers: { Authorization: `Basic ${Buffer.from(`${privateKey}:`).toString("base64")}` },
     body,
+    signal: AbortSignal.timeout(30_000),
   });
 
-  const result = (await response.json().catch(() => ({}))) as { url?: string; message?: string };
+  const result = (await response.json().catch(() => ({}))) as { url?: string };
   if (!response.ok || !result.url) {
-    throw new Error(result.message ?? `ImageKit upload failed (${response.status}).`);
+    throw new Error(`ImageKit upload failed (${response.status}).`);
   }
   return result.url;
 }

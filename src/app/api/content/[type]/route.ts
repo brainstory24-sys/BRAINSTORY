@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { badRequest, limited, readJson } from "@/lib/api-guard";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { getSessionProfile } from "@/lib/auth";
@@ -8,6 +9,9 @@ import { parseFields } from "@/lib/content-validate";
 import { getDb } from "@/lib/db/mongodb";
 
 export async function POST(request: Request, { params }: { params: Promise<{ type: string }> }) {
+  const blocked = limited(request, "api-write", 90, 60_000);
+  if (blocked) return blocked;
+
   const { type } = await params;
   if (!isContentType(type)) {
     return NextResponse.json({ success: false, error: "Unknown content type." }, { status: 404 });
@@ -19,7 +23,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ typ
   }
 
   const config = CONTENT_CONFIG[type];
-  const payload = (await request.json()) as Record<string, unknown>;
+  const payload = await readJson<Record<string, unknown>>(request);
+  if (!payload) return badRequest();
   const parsed = parseFields(config.fields, payload, false);
   if ("error" in parsed) {
     return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });

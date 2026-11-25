@@ -11,7 +11,7 @@ export default function LoginSubmitButton() {
       disabled={pending}
       type="submit"
     >
-      {pending ? "Signing in..." : "Sign In →"}
+      {pending ? "Signing in..." : "Sign in"}
     </button>
   );
 }

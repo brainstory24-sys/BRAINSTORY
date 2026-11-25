@@ -1,3 +1,4 @@
+import { requireAdminProfile } from "@/lib/auth";
 import type { Metadata } from "next";
 import ProgramsManager from "@/components/programs/ProgramsManager";
 import { getAllPrograms } from "@/lib/programs";
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function AppProgramsPage() {
+  await requireAdminProfile();
   const programs = await getAllPrograms();
 
   return (

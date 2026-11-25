@@ -2,6 +2,7 @@
 
 import CoverImageField from "@/components/admin/CoverImageField";
 import FileField from "@/components/admin/FileField";
+import ImageListField from "@/components/admin/ImageListField";
 import type { Field } from "@/lib/content-config";
 
 type Value = string | boolean;
@@ -62,13 +63,26 @@ function Control({
   );
 }
 
-/** Renders one config-driven field (and its Somali twin when it is bilingual). */
+/** Renders one config-driven field. */
 export default function FieldInput({ field, values, onChange }: FieldInputProps) {
   if (field.type === "image") {
     return (
       <CoverImageField
+        aspect={field.aspect}
         label={field.label}
         onChange={(url) => onChange(field.key, url)}
+        value={String(values[field.key] ?? "")}
+      />
+    );
+  }
+
+  if (field.type === "images") {
+    return (
+      <ImageListField
+        aspect={field.aspect}
+        help={field.help}
+        label={field.label}
+        onChange={(next) => onChange(field.key, next)}
         value={String(values[field.key] ?? "")}
       />
     );
@@ -108,7 +122,6 @@ export default function FieldInput({ field, values, onChange }: FieldInputProps)
         <span className="text-sm font-semibold">
           {field.label}
           {field.required ? " *" : ""}
-          {field.bilingual ? <span className="ml-2 text-xs font-bold text-accent">English</span> : null}
         </span>
         <Control
           field={field}
@@ -119,22 +132,6 @@ export default function FieldInput({ field, values, onChange }: FieldInputProps)
         />
         {field.help ? <span className="text-xs text-slate-500">{field.help}</span> : null}
       </label>
-
-      {field.bilingual ? (
-        <label className="flex flex-col gap-2">
-          <span className="text-sm font-semibold">
-            {field.label}
-            <span className="ml-2 text-xs font-bold text-sky-600">Somali (Af-Soomaali)</span>
-          </span>
-          <Control
-            field={field}
-            name={`${field.key}_so`}
-            onChange={onChange}
-            placeholder="Optional. Shown when a visitor selects Somali."
-            value={String(values[`${field.key}_so`] ?? "")}
-          />
-        </label>
-      ) : null}
     </div>
   );
 }

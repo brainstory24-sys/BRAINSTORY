@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { limited } from "@/lib/api-guard";
 import { getSessionProfile } from "@/lib/auth";
 import { getCollections } from "@/lib/db/mongodb";
 
@@ -11,8 +12,10 @@ export async function GET(request: Request) {
   if (!profile) {
     return NextResponse.json({ results: [] }, { status: 401 });
   }
+  const blocked = limited(request, `admin-search:${profile.id}`, 120, 60_000);
+  if (blocked) return blocked;
 
-  const q = new URL(request.url).searchParams.get("q")?.trim() ?? "";
+  const q = (new URL(request.url).searchParams.get("q")?.trim() ?? "").slice(0, 80);
   if (q.length < 2) {
     return NextResponse.json({ results: [] });
   }
@@ -22,7 +25,10 @@ export async function GET(request: Request) {
   const { blogs, categories, profiles } = await getCollections();
 
   const [blogDocs, categoryDocs, profileDocs] = await Promise.all([
-    blogs.find({ title: rx }, { projection: { title: 1, status: 1 } }).limit(5).toArray(),
+    blogs
+      .find(isAdmin ? { title: rx } : { title: rx, author_id: profile.id }, { projection: { title: 1, status: 1 } })
+      .limit(5)
+      .toArray(),
     isAdmin ? categories.find({ name: rx }).limit(3).toArray() : [],
     isAdmin
       ? profiles

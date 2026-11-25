@@ -1,59 +1,177 @@
-.frappeContent :global(.ql-editor) {
-  line-height: 1.42;
-  white-space: pre-wrap;
-  word-wrap: break-word;
+.frappeContent {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: #334155;
+  overflow-wrap: anywhere;
 }
 
-.frappeContent :global(.ql-editor p) {
-  margin: 0;
+:global(.dark) .frappeContent {
+  color: #cbd5e1;
 }
 
-.frappeContent :global(.ql-editor p + p) {
-  margin-top: 0.75rem;
+.frappeContent > :first-child {
+  margin-top: 0;
 }
 
-.frappeContent :global(.ql-editor h1),
-.frappeContent :global(.ql-editor h2),
-.frappeContent :global(.ql-editor h3),
-.frappeContent :global(.ql-editor h4),
-.frappeContent :global(.ql-editor h5),
-.frappeContent :global(.ql-editor h6) {
-  margin: 1rem 0 0.5rem;
+.frappeContent p {
+  margin: 0 0 1.25rem;
+}
+
+.frappeContent h1,
+.frappeContent h2,
+.frappeContent h3,
+.frappeContent h4 {
+  margin: 2.25rem 0 0.9rem;
   font-weight: 800;
   line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: #003245;
 }
 
-.frappeContent :global(.ql-editor h1) {
-  font-size: 2.1rem;
+:global(.dark) .frappeContent h1,
+:global(.dark) .frappeContent h2,
+:global(.dark) .frappeContent h3,
+:global(.dark) .frappeContent h4 {
+  color: #ffffff;
 }
 
-.frappeContent :global(.ql-editor h2) {
-  font-size: 1.6rem;
+.frappeContent h1 {
+  font-size: 2rem;
 }
 
-.frappeContent :global(.ql-editor h3) {
-  font-size: 1.3rem;
+.frappeContent h2 {
+  position: relative;
+  padding-left: 1rem;
+  font-size: 1.5rem;
 }
 
-.frappeContent :global(.ql-editor img) {
+.frappeContent h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.2em;
+  bottom: 0.2em;
+  width: 4px;
+  border-radius: 2px;
+  background: #03b180;
+}
+
+.frappeContent h3 {
+  font-size: 1.25rem;
+}
+
+.frappeContent ul,
+.frappeContent ol {
+  margin: 0 0 1.5rem;
+  padding-left: 1.5rem;
+}
+
+.frappeContent ul {
+  list-style: none;
+  padding-left: 0;
+}
+
+.frappeContent ul > li {
+  position: relative;
+  padding-left: 1.75rem;
+}
+
+.frappeContent ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0.35rem;
+  top: 0.75em;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background: #03b180;
+}
+
+.frappeContent ol {
+  list-style: decimal;
+}
+
+.frappeContent li {
+  margin: 0.45rem 0;
+}
+
+.frappeContent li > p {
+  margin: 0;
+}
+
+.frappeContent strong {
+  font-weight: 700;
+  color: #003245;
+}
+
+:global(.dark) .frappeContent strong {
+  color: #ffffff;
+}
+
+.frappeContent a {
+  color: #03936a;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.frappeContent blockquote {
+  margin: 1.75rem 0;
+  padding: 0.25rem 0 0.25rem 1.25rem;
+  border-left: 4px solid #03b180;
+  font-size: 1.15rem;
+  font-style: italic;
+  color: #003245;
+}
+
+.frappeContent hr {
+  margin: 2.5rem 0;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+}
+
+.frappeContent img {
   max-width: 100%;
   height: auto;
-  border-radius: 0;
-  vertical-align: middle;
 }
 
-.frappeContent :global(.ql-editor p img) {
-  display: inline-block;
-  margin: 0;
-  max-width: calc(100% - 2px);
+.frappeContent table {
+  display: block;
+  width: 100%;
+  margin: 1.75rem 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
 }
 
-.frappeContent :global(.ql-editor p:has(img)) {
-  line-height: 0;
+.frappeContent th,
+.frappeContent td {
+  border: 1px solid #e2e8f0;
+  padding: 0.6rem 0.85rem;
+  text-align: left;
 }
 
-.frappeContent :global(.ql-editor a) {
-  color: #2563eb;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.frappeContent th {
+  background: #f1f5f9;
+  font-weight: 700;
+}
+
+.frappeContent pre {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  border-radius: 0.75rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.frappeContent code {
+  font-size: 0.9em;
+}
+
+/* Older articles that were saved as HTML from the previous system. */
+.frappeContent :global(.ql-editor) {
+  white-space: normal;
 }

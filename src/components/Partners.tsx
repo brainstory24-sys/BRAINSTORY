@@ -1,5 +1,6 @@
 import { listPublicContent } from "@/lib/content";
 import { getDictionary, getLang } from "@/lib/i18n";
+import { isValidHttpUrl } from "@/lib/images";
 
 /** Shown until partners are added in the dashboard, so the section is never empty. */
 const FALLBACK = [{ name: "UNDP" }, { name: "HRPG" }, { name: "Hormuud" }];
@@ -22,7 +23,7 @@ export default async function Partners({ className = "" }: PartnersProps) {
 
   return (
     <section className={`w-full px-4 sm:px-8 lg:px-12 py-14 ${className}`}>
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-14 gap-y-6">
+      <div className="mx-auto flex max-w-(--public-shell-width) flex-wrap items-center gap-x-14 gap-y-6">
         <p className="text-sm font-bold">{t.partners}</p>
         <ul className="flex flex-wrap items-center gap-x-12 gap-y-6">
           {partners.map((partner) => {
@@ -41,7 +42,7 @@ export default async function Partners({ className = "" }: PartnersProps) {
 
             return (
               <li key={partner.name} className="flex items-center">
-                {partner.website ? (
+                {isValidHttpUrl(partner.website) ? (
                   <a href={partner.website} rel="noopener noreferrer" target="_blank" title={partner.name}>
                     {content}
                   </a>

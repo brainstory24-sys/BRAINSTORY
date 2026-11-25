@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { requireAuthorOrAdminProfile } from "@/lib/auth";
 import { getCollections } from "@/lib/db/mongodb";
+import { notifySubscribersOfArticle } from "@/lib/subscribers";
 
 export async function deleteBlogAction(formData: FormData): Promise<void> {
   const profile = await requireAuthorOrAdminProfile();
@@ -64,6 +66,7 @@ export async function toggleStatusAction(formData: FormData): Promise<void> {
   });
 
   refreshArticles();
+  if (publishing) after(() => notifySubscribersOfArticle(blogId));
   redirect(`/app/blogs?success=${encodeURIComponent(publishing ? "Article published" : "Article moved to drafts")}`);
 }
 

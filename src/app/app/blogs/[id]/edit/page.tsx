@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import BlogEditForm from "@/components/blogs/BlogEditForm";
-import { getBlogAuthors, getBlogById, getBlogCategories } from "@/lib/blogs";
+import { requireAuthorOrAdminProfile } from "@/lib/auth";
+import { getBlogById, getBlogCategories } from "@/lib/blogs";
 
 type EditBlogPageProps = {
   params: Promise<{ id: string }>;
@@ -9,13 +10,12 @@ type EditBlogPageProps = {
 
 export default async function AppEditBlogPage({ params }: EditBlogPageProps) {
   const { id } = await params;
-  const [blog, categories, authors] = await Promise.all([
-    getBlogById(id),
-    getBlogCategories(),
-    getBlogAuthors(),
-  ]);
+  const profile = await requireAuthorOrAdminProfile();
+  const isAdmin = ["admin", "super_admin"].includes(profile.role);
+  const [blog, categories] = await Promise.all([getBlogById(id), getBlogCategories()]);
 
-  if (!blog) {
+  // Authors may only open their own articles (the API enforces this on save as well).
+  if (!blog || (!isAdmin && blog.author?.id !== profile.id)) {
     notFound();
   }
 
@@ -28,7 +28,7 @@ export default async function AppEditBlogPage({ params }: EditBlogPageProps) {
             <div>
               <h1 className="text-4xl md:text-5xl font-black mb-2">Edit Blog</h1>
               <p className="text-slate-600 dark:text-slate-400">
-                Update content, category, author, and publish state.
+                Update content, category, and publish state.
               </p>
             </div>
             <Link
@@ -39,7 +39,7 @@ export default async function AppEditBlogPage({ params }: EditBlogPageProps) {
             </Link>
           </div>
 
-          <BlogEditForm authors={authors} blog={blog} categories={categories} />
+          <BlogEditForm blog={blog} categories={categories} />
         </div>
       </section>
 

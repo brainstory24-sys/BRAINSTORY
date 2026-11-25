@@ -9,7 +9,7 @@ export default function AvatarField({ initial }: { initial: string }) {
 
   return (
     <>
-      <CoverImageField label="Profile photo" onChange={setValue} value={value} />
+      <CoverImageField aspect={1} label="Profile photo" onChange={setValue} value={value} />
       <input name="avatar_url" type="hidden" value={value} />
     </>
   );

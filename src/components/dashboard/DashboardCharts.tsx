@@ -4,7 +4,7 @@ type DashboardChartsProps = {
   months: number;
 };
 
-const COLORS = ["#03b180", "#003245", "#0a7ea4", "#f5a524", "#8b5cf6"];
+const COLORS = ["#03b180", "#003245", "#0a7ea4", "#f5a524", "#64748b"];
 
 const W = 600;
 const H = 220;

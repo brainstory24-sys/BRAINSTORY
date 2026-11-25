@@ -19,6 +19,8 @@ export default function ProgramsManager({ initialPrograms }: ProgramsManagerProp
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [titleSo, setTitleSo] = useState("");
+  const [descriptionSo, setDescriptionSo] = useState("");
   const [icon, setIcon] = useState(PROGRAM_ICONS[0]);
   const [imageUrl, setImageUrl] = useState("");
   const [status, setStatus] = useState<"draft" | "published">("published");
@@ -31,6 +33,8 @@ export default function ProgramsManager({ initialPrograms }: ProgramsManagerProp
     setEditingId(null);
     setTitle("");
     setDescription("");
+    setTitleSo("");
+    setDescriptionSo("");
     setIcon(PROGRAM_ICONS[0]);
     setImageUrl("");
     setStatus("published");
@@ -41,6 +45,8 @@ export default function ProgramsManager({ initialPrograms }: ProgramsManagerProp
     setEditingId(program.id);
     setTitle(program.title);
     setDescription(program.description);
+    setTitleSo(program.title_so ?? "");
+    setDescriptionSo(program.description_so ?? "");
     setIcon(program.icon);
     setImageUrl(program.image_url ?? "");
     setStatus(program.status);
@@ -77,7 +83,12 @@ export default function ProgramsManager({ initialPrograms }: ProgramsManagerProp
 
     setBusy(true);
     if (editingId) {
-      const payload = { title: title.trim(), description: description.trim(), icon, image_url: imageUrl.trim(), status };
+      const payload = {
+        title: title.trim(),
+        description: description.trim(),
+        title_so: titleSo.trim(),
+        description_so: descriptionSo.trim(),
+        icon, image_url: imageUrl.trim(), status };
       const result = await request(`/api/programs/${editingId}`, "PATCH", payload);
       if (result) {
         setPrograms((prev) => prev.map((p) => (p.id === editingId ? { ...p, ...payload } : p)));
@@ -88,6 +99,8 @@ export default function ProgramsManager({ initialPrograms }: ProgramsManagerProp
       const result = await request("/api/programs", "POST", {
         title: title.trim(),
         description: description.trim(),
+        title_so: titleSo.trim(),
+        description_so: descriptionSo.trim(),
         icon,
         image_url: imageUrl.trim(),
         status,
@@ -187,6 +200,26 @@ export default function ProgramsManager({ initialPrograms }: ProgramsManagerProp
           />
         </label>
 
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Title in Somali (optional)</span>
+          <input
+            className={inputClass}
+            onChange={(event) => setTitleSo(event.target.value)}
+            placeholder="Cinwaanka Soomaaliga"
+            value={titleSo}
+          />
+        </label>
+
+        <label className="flex flex-col gap-2">
+          <span className="text-sm font-semibold">Description in Somali (optional)</span>
+          <textarea
+            className="min-h-[120px] rounded-lg border border-neutral-soft dark:border-slate-700 bg-transparent px-4 py-3 focus:outline-none focus:ring-2 focus:ring-accent/50"
+            onChange={(event) => setDescriptionSo(event.target.value)}
+            placeholder="Faahfaahinta Soomaaliga"
+            value={descriptionSo}
+          />
+        </label>
+
         <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold">Icon</span>
           <div className="grid grid-cols-8 gap-2">
@@ -279,7 +312,7 @@ export default function ProgramsManager({ initialPrograms }: ProgramsManagerProp
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold">{program.title}</h3>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                      className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
                         program.status === "published"
                           ? "bg-emerald-100 text-emerald-700"
                           : "bg-amber-100 text-amber-700"

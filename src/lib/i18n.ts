@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 
-export type Lang = "en" | "so";
+import type { Lang } from "@/lib/i18n-shared";
+
+export { pick, type Lang } from "@/lib/i18n-shared";
 
 export const LANG_COOKIE = "lang";
 
@@ -57,6 +59,13 @@ const dictionary = {
     advocacyPillar: "Advocacy",
     openLink: "Open",
     donateExternal: "You will be taken to our secure donation page.",
+    privacy: "Privacy Policy",
+    terms: "Terms and Conditions",
+    whoWeAre: "Who We Are",
+    whatWeDo: "What We Do",
+    latest: "Latest",
+    resources: "Resources",
+    subscribeUpdates: "Subscribe to updates",
   },
   so: {
     home: "Hoyga",
@@ -104,6 +113,13 @@ const dictionary = {
     advocacyPillar: "U-doodista",
     openLink: "Fur",
     donateExternal: "Waxaa laguu gudbin doonaa boggayaga deeqaha ee ammaanka ah.",
+    privacy: "Siyaasadda Asturnaanta",
+    terms: "Shuruudaha iyo Qodobbada",
+    whoWeAre: "Kuwa Aan Nahay",
+    whatWeDo: "Waxa Aan Qabanno",
+    latest: "Ugu Dambeeyay",
+    resources: "Agabka",
+    subscribeUpdates: "Iska qor war-cusbooneysiinta",
   },
 } as const;
 

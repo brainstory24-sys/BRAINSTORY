@@ -10,6 +10,14 @@ async function main() {
     throw new Error("MONGODB_URI, ADMIN_EMAIL and ADMIN_PASSWORD must be set in .env.local");
   }
 
+  const weakPasswords = ["ChangeMe123!", "change-me", "password", "admin"];
+  if (password.length < 12 || weakPasswords.includes(password)) {
+    throw new Error(
+      "ADMIN_PASSWORD is too weak. Use at least 12 characters and do not use the example/default password.",
+    );
+  }
+  if (Buffer.byteLength(password, "utf8") > 72) throw new Error("ADMIN_PASSWORD must be at most 72 bytes");
+
   const client = await new MongoClient(uri).connect();
   const db = client.db(process.env.MONGODB_DB || "brainstory");
 
@@ -24,7 +32,7 @@ async function main() {
   const result = await db.collection<{ _id: string }>("profiles").updateOne(
     { email },
     {
-      $set: { password_hash: await bcrypt.hash(password, 10), updated_at: now },
+      $set: { password_hash: await bcrypt.hash(password, 12), updated_at: now },
       $setOnInsert: {
         _id: randomUUID(),
         full_name: process.env.ADMIN_NAME || "Super Admin",

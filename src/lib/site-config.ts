@@ -10,7 +10,66 @@ export type SiteSection = {
   fields: Field[];
 };
 
+/** The photos the home page slideshow starts with, until the list is edited in the dashboard. */
+export const HERO_SLIDE_DEFAULTS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `/hero/slide-${n}.jpg`);
+
+/** The slideshow photos in order: the dashboard list, or the built-in ones when it was never saved. */
+export function heroSlides(settings: Record<string, string>): string[] {
+  const saved = (settings.hero_slides ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return saved.length > 0 ? saved : HERO_SLIDE_DEFAULTS;
+}
+
+/** Photos shown on the public pages. Each one falls back to the bundled photo until an image is uploaded. */
+export const SITE_IMAGE_DEFAULTS = {
+  home_serve_image: "/SAWIR/3b00924a-e3ad-442d-8515-5e7693b63f7b.jpeg",
+  about_image_main: "/SAWIR/WhatsApp Image 2026-02-06 at 4.40.36 PM.jpeg",
+  about_image_second: "/SAWIR/3b00924a-e3ad-442d-8515-5e7693b63f7b.jpeg",
+  about_image_third: "/SAWIR/WhatsApp Image 2026-01-15 at 9.10.35 AM.jpeg",
+  programs_image: "/SAWIR/1.jpg.jpeg",
+  projects_image: "/SAWIR/1.jpg.jpeg",
+  impact_image: "/SAWIR/WhatsApp Image 2026-01-15 at 9.10.35 AM.jpeg",
+  advocacy_image: "/SAWIR/WhatsApp Image 2026-02-06 at 4.40.36 PM.jpeg",
+  governance_image: "/SAWIR/3b00924a-e3ad-442d-8515-5e7693b63f7b.jpeg",
+  policies_image: "/SAWIR/3b00924a-e3ad-442d-8515-5e7693b63f7b.jpeg",
+  donate_image: "/SAWIR/3b00924a-e3ad-442d-8515-5e7693b63f7b.jpeg",
+} as const;
+
+export type SiteImageKey = keyof typeof SITE_IMAGE_DEFAULTS;
+
+/** Every article is published under the organization, so this is the only author name shown. */
+export const BLOG_AUTHOR = "Brain Story";
+
 export const SITE_SECTIONS: SiteSection[] = [
+  {
+    id: "images",
+    title: "Website images",
+    icon: "image",
+    description:
+      "Photos used across the public website. Upload one to replace the current photo; remove it to go back to the default.",
+    fields: [
+      {
+        key: "hero_slides",
+        label: "Home page slideshow",
+        type: "images",
+        aspect: 16 / 9,
+        help: "The photos behind the main title on the home page. They change by themselves every few seconds, in this order.",
+      },
+      { key: "home_serve_image", label: "Home page: Who we serve", type: "image", aspect: 1 },
+      { key: "about_image_main", label: "About page: large photo", type: "image", aspect: 16 / 10 },
+      { key: "about_image_second", label: "About page: second photo", type: "image", aspect: 4 / 3 },
+      { key: "about_image_third", label: "About page: third photo", type: "image", aspect: 4 / 3 },
+      { key: "programs_image", label: "Programs page", type: "image", aspect: 4 / 3 },
+      { key: "projects_image", label: "Projects page", type: "image", aspect: 4 / 3 },
+      { key: "impact_image", label: "Impact page", type: "image", aspect: 4 / 3 },
+      { key: "advocacy_image", label: "Advocacy page", type: "image", aspect: 4 / 3 },
+      { key: "governance_image", label: "Governance page", type: "image", aspect: 4 / 3 },
+      { key: "policies_image", label: "Policies page", type: "image", aspect: 4 / 3 },
+      { key: "donate_image", label: "Donate page", type: "image", aspect: 16 / 10 },
+    ],
+  },
   {
     id: "profile",
     title: "Organizational profile",
@@ -22,7 +81,7 @@ export const SITE_SECTIONS: SiteSection[] = [
         label: "Organizational profile",
         type: "textarea",
         bilingual: true,
-        help: "Separate paragraphs with a blank line. Leave empty to keep the default About text.",
+        help: "Separate paragraphs with a blank line. Leave empty to keep the standard About text.",
       },
     ],
   },
@@ -78,7 +137,7 @@ export const SITE_SECTIONS: SiteSection[] = [
     title: "Human rights & advocacy",
     icon: "balance",
     description:
-      "How the organization approaches mental health rights, stigma reduction, inclusion and advocacy. Leave a box empty to keep the default text.",
+      "How the organization approaches mental health rights, stigma reduction, inclusion and advocacy. A section appears on the website only when you fill it in.",
     fields: [
       { key: "advocacy_intro", label: "Introduction", type: "textarea", bilingual: true },
       { key: "advocacy_rights", label: "Mental health rights", type: "textarea", bilingual: true },
@@ -110,6 +169,24 @@ export const SITE_SECTIONS: SiteSection[] = [
     ],
   },
   {
+    id: "emails",
+    title: "Email updates",
+    icon: "mail",
+    description: "What happens when an article is published and people have subscribed to updates.",
+    fields: [
+      {
+        key: "auto_email_articles",
+        label: "New articles",
+        type: "select",
+        options: [
+          { value: "yes", label: "Email confirmed subscribers when an article is published" },
+          { value: "no", label: "Do not email automatically" },
+        ],
+        help: "Each article is emailed once, the first time it is published. You can also send a written update from Subscribers.",
+      },
+    ],
+  },
+  {
     id: "social",
     title: "Social media",
     icon: "share",
@@ -133,20 +210,6 @@ export const SOCIAL_LINKS = [
   { key: "youtube_url", label: "YouTube" },
   { key: "tiktok_url", label: "TikTok" },
 ] as const;
-
-/** Draft wording for the advocacy page, shown until the organization saves its own. */
-export const ADVOCACY_DEFAULTS = {
-  advocacy_intro:
-    "Mental health is a human right. We work so that every person in Somalia can seek care without fear, shame, or discrimination.",
-  advocacy_rights:
-    "We promote the right of every person to accessible, dignified and confidential mental health care, and we speak up for services that respect people's culture, faith and safety.",
-  advocacy_stigma:
-    "Many people suffer in silence because of the stigma around mental illness. Through community dialogue, education and culturally relevant messages, we replace fear and silence with understanding.",
-  advocacy_inclusion:
-    "Healing spaces must be open to everyone. We prioritise the people most affected by conflict, displacement, poverty and violence, so that no one is left behind.",
-  advocacy_advocacy:
-    "We use what we learn from our work to speak for the voiceless, engage institutions and decision-makers, and help make mental health a national priority.",
-} as const;
 
 /** Splits "Label: address" lines. Lines without a valid address are returned as `invalid`. */
 export function parseEmailLines(text: string): {
@@ -181,5 +244,6 @@ export function siteKeys(): string[] {
 export const CONTACT_FALLBACK = {
   email: "info@brainstory.so",
   phone: "+252 61 1119160",
-  address: "Mogadishu, Somalia",
+  address: "Taleh Tower, 6th Floor, Mogadishu, Somalia",
+  addressSo: "Taleh Tower, dabaqa 6aad, Muqdisho, Soomaaliya",
 };

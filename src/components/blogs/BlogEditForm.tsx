@@ -6,12 +6,12 @@ import CoverImageField from "@/components/admin/CoverImageField";
 import { isValidImageUrl } from "@/lib/images";
 import { showToast } from "@/lib/toast";
 import RichTextEditor from "@/components/editor/RichTextEditor";
-import type { BlogAuthor, BlogCategory, BlogPost } from "@/lib/blogs";
+import { BLOG_AUTHOR } from "@/lib/site-config";
+import type { BlogCategory, BlogPost } from "@/lib/blogs";
 
 type BlogEditFormProps = {
   blog: BlogPost;
   categories: BlogCategory[];
-  authors: BlogAuthor[];
 };
 
 function slugify(value: string): string {
@@ -23,7 +23,7 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export default function BlogEditForm({ blog, categories, authors }: BlogEditFormProps) {
+export default function BlogEditForm({ blog, categories }: BlogEditFormProps) {
   const EMPTY_EDITOR_JSON = '{"type":"doc","content":[{"type":"paragraph"}]}';
   const router = useRouter();
   const [title, setTitle] = useState(blog.title);
@@ -31,7 +31,7 @@ export default function BlogEditForm({ blog, categories, authors }: BlogEditForm
   const [content, setContent] = useState(blog.content || EMPTY_EDITOR_JSON);
   const [smallDescription, setSmallDescription] = useState(blog.small_description);
   const [imageUrl, setImageUrl] = useState(blog.image_url ?? "");
-  const [authorId, setAuthorId] = useState(blog.author?.id ?? "");
+  const [authorId] = useState(blog.author?.id ?? "");
   const [status, setStatus] = useState<"draft" | "published">(blog.status);
   const [featured, setFeatured] = useState(blog.featured);
   const [categoryId, setCategoryId] = useState(blog.category?.id ?? "");
@@ -150,19 +150,11 @@ export default function BlogEditForm({ blog, categories, authors }: BlogEditForm
 
       <label className="flex flex-col gap-2">
         <span className="text-sm font-semibold">Author</span>
-        <select
-          className="h-12 rounded-lg border border-neutral-soft dark:border-slate-700 bg-transparent px-4 focus:outline-none focus:ring-2 focus:ring-accent/50"
-          name="author_id"
-          onChange={(event) => setAuthorId(event.target.value)}
-          value={authorId}
-        >
-          <option value="">Current logged-in user</option>
-          {authors.map((author) => (
-            <option key={author.id} value={author.id}>
-              {author.full_name} (@{author.username})
-            </option>
-          ))}
-        </select>
+        <input
+          className="h-12 rounded-lg border border-neutral-soft bg-slate-50 px-4 text-slate-600 dark:border-slate-700 dark:bg-slate-800"
+          readOnly
+          value={BLOG_AUTHOR}
+        />
       </label>
 
       <label className="flex flex-col gap-2">

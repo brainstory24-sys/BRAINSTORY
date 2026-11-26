@@ -1,4 +1,5 @@
 import type { Content, JSONContent } from "@tiptap/react";
+import { parseEditorDocument } from "@/lib/editor-document";
 
 export function parseEditorContent(raw: string): Content {
   const trimmed = raw.trim();
@@ -7,14 +8,7 @@ export function parseEditorContent(raw: string): Content {
     return { type: "doc", content: [{ type: "paragraph" }] };
   }
 
-  try {
-    const parsed = JSON.parse(trimmed) as JSONContent;
-    if (parsed && typeof parsed === "object") {
-      return parsed;
-    }
-  } catch {
-    // Fallback for legacy HTML content.
-  }
+  if (trimmed.startsWith("{")) return parseEditorDocument(trimmed) ?? { type: "doc", content: [{ type: "paragraph" }] };
 
   return trimmed;
 }

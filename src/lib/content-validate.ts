@@ -1,4 +1,4 @@
-import { isValidImageUrl } from "@/lib/images";
+import { isValidHttpUrl, isValidImageUrl } from "@/lib/images";
 import type { Field } from "@/lib/content-config";
 
 type Payload = Record<string, unknown>;
@@ -7,6 +7,8 @@ export type ParseResult = { data: Record<string, string | boolean> } | { error: 
 
 const MAX_TEXTAREA = 20000;
 const MAX_TEXT = 500;
+const MAX_IMAGE_LIST = 8000;
+const MAX_IMAGES = 20;
 
 /**
  * Validates and normalises submitted values against a field list.
@@ -27,8 +29,12 @@ export function parseFields(fields: Field[], payload: Payload, partial: boolean)
         continue;
       }
 
-      const value = String(payload[key] ?? "").trim();
-      const max = field.type === "textarea" ? MAX_TEXTAREA : MAX_TEXT;
+      const submitted = payload[key];
+      if (submitted != null && typeof submitted !== "string" && typeof submitted !== "number") {
+        return { error: `${field.label} must be text.` };
+      }
+      const value = String(submitted ?? "").trim();
+      const max = field.type === "textarea" ? MAX_TEXTAREA : field.type === "images" ? MAX_IMAGE_LIST : MAX_TEXT;
       if (value.length > max) {
         return { error: `${field.label} is too long (max ${max} characters).` };
       }
@@ -45,13 +51,23 @@ export function parseFields(fields: Field[], payload: Payload, partial: boolean)
           return { error: `${field.label} must be a valid date.` };
         }
       } else if (field.type === "url") {
-        if (!/^https?:\/\/\S+$/i.test(value)) {
+        if (!isValidHttpUrl(value)) {
           return { error: `${field.label} must start with http:// or https://` };
         }
       } else if (field.type === "image") {
         if (!isValidImageUrl(value)) {
           return { error: `${field.label} must be an uploaded file or a URL starting with http(s)://` };
         }
+      } else if (field.type === "images") {
+        const lines = value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+        if (lines.length > MAX_IMAGES) {
+          return { error: `${field.label} can have at most ${MAX_IMAGES} photos.` };
+        }
+        if (lines.some((line) => !isValidImageUrl(line))) {
+          return { error: `${field.label} must be uploaded files or URLs starting with http(s)://` };
+        }
+        data[key] = lines.join("\n");
+        continue;
       } else if (field.type === "file") {
         if (!isValidImageUrl(value)) {
           return { error: `${field.label} must be an uploaded file or a URL starting with http(s)://` };

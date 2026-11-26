@@ -1,3 +1,4 @@
+import "server-only";
 import { MongoClient, type Db } from "mongodb";
 
 const globalForMongo = globalThis as unknown as {
@@ -10,7 +11,29 @@ function getClientPromise(): Promise<MongoClient> {
     if (!uri) {
       throw new Error("MONGODB_URI is not set. Add it to .env.local");
     }
-    globalForMongo._mongoClientPromise = new MongoClient(uri).connect();
+    let client: MongoClient;
+    try {
+      client = new MongoClient(uri, {
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 10_000,
+        retryWrites: true,
+      });
+    } catch {
+      throw new Error("MONGODB_URI is invalid");
+    }
+    const options = client.options;
+    const isLocal = !options.srvHost && options.hosts.every(({ host }) => host === "localhost" || host === "127.0.0.1" || host === "::1");
+    if (process.env.NODE_ENV === "production" && (
+      (!isLocal && !options.tls) || options.tlsInsecure || options.tlsAllowInvalidCertificates || options.tlsAllowInvalidHostnames
+    )) {
+      throw new Error("MongoDB requires verified TLS for production connections to remote servers");
+    }
+    globalForMongo._mongoClientPromise = client.connect()
+      .catch(() => {
+        // Do not cache a failed connection, so the next request tries again.
+        globalForMongo._mongoClientPromise = undefined;
+        throw new Error("Database connection failed");
+      });
   }
   return globalForMongo._mongoClientPromise;
 }
@@ -55,6 +78,8 @@ export type BlogDoc = {
   category_id: string | null;
   author_id: string | null;
   published_at: string | null;
+  /** Set once subscribers have been e-mailed about this article. */
+  notified_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -63,6 +88,8 @@ export type ProgramDoc = {
   _id: string;
   title: string;
   description: string;
+  title_so?: string;
+  description_so?: string;
   icon: string;
   image_url?: string;
   status: "draft" | "published";

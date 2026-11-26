@@ -2,10 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import SectionTitle from "@/components/SectionTitle";
+import SubscribeSection from "@/components/SubscribeSection";
 import PageHero from "@/components/PageHero";
 import PostCover from "@/components/PostCover";
 import Reveal from "@/components/Reveal";
 import { formatBlogDate, getPublishedBlogPosts } from "@/lib/blogs";
+import { getDictionary, getLang, pick } from "@/lib/i18n";
+import { BLOG_AUTHOR } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: "Latest Articles | Brain Story Organization",
@@ -31,6 +35,10 @@ function readTime(content: string): number {
 }
 
 export default async function ReportsPage({ searchParams }: ReportsPageProps) {
+  const lang = await getLang();
+  const t = getDictionary(lang);
+  const tr = (en: string, so: string) => pick(lang, en, so);
+  const minRead = (n: number) => (lang === "so" ? `${n} daqiiqo oo akhris` : `${n} min read`);
   const resolvedSearchParams = (await searchParams) ?? {};
   const rawPage = Array.isArray(resolvedSearchParams.page)
     ? resolvedSearchParams.page[0]
@@ -90,7 +98,7 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
   };
 
   const chipClass = (active: boolean) =>
-    `rounded-full px-4 py-1.5 text-sm font-semibold transition-colors ${
+    `rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
       active
         ? "bg-primary text-white dark:bg-white dark:text-primary"
         : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/10 dark:text-slate-300"
@@ -108,37 +116,40 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
               search
             </span>
             <input
-              className="h-11 w-full rounded-full bg-white pl-11 pr-4 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-accent/50 dark:bg-slate-800"
+              className="h-11 w-full rounded-md bg-white pl-11 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 dark:bg-slate-800"
               defaultValue={searchQuery}
               name="q"
-              placeholder="Search articles..."
+              placeholder={tr("Search articles...", "Raadi maqaallada...")}
               type="search"
             />
           </form>
         }
         crumb="Articles"
-        subtitle="Stories, field reports, and mental health insights from the Brain Story Organization team."
-        title="Latest Articles"
+        subtitle={tr(
+          "Stories, field reports, and mental health insights from the Brain Story Organization team.",
+          "Sheekooyin, warbixinno goobta laga qaaday, iyo aragtiyo caafimaadka maskaxda ah oo ka timid kooxda Brain Story Organization.",
+        )}
+        title={t.latestArticles}
       />
 
       {/* Featured */}
       {featuredPost ? (
         <section className="w-full bg-[#f3f6f5] px-4 pb-16 dark:bg-background-dark sm:px-8 lg:px-12">
           <Link
-            className="group mx-auto grid max-w-[1280px] items-center gap-10 lg:grid-cols-12"
+            className="group mx-auto grid max-w-(--public-shell-width) overflow-hidden rounded-lg border border-neutral-soft dark:border-slate-700 lg:grid-cols-2"
             href={`/articles/${featuredPost.slug}`}
           >
-            <div className="relative aspect-[16/10] overflow-hidden rounded-[24px] bg-slate-200 lg:col-span-7">
+            <div className="relative aspect-[16/10] w-full min-w-0 self-stretch overflow-hidden bg-slate-200 lg:min-h-80">
               <PostCover imageUrl={featuredPost.image_url} title={featuredPost.title} />
             </div>
-            <div className="lg:col-span-5">
+            <div className="min-w-0 self-center p-5 sm:p-8 lg:p-10">
               <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="rounded-full bg-accent px-3 py-1 font-bold text-white">
-                  {featuredPost.featured ? "Featured" : "Latest"}
+                <span className="rounded-md bg-accent px-3 py-1 font-bold text-white">
+                  {featuredPost.featured ? tr("Featured", "La soo bandhigay") : tr("Latest", "Ugu dambeeyay")}
                 </span>
                 <span className="text-slate-500">
-                  {formatBlogDate(featuredPost.published_at ?? featuredPost.created_at)} ·{" "}
-                  {readTime(featuredPost.content)} min read
+                  {formatBlogDate(featuredPost.published_at ?? featuredPost.created_at, lang)} ·{" "}
+                  {minRead(readTime(featuredPost.content))}
                 </span>
               </div>
               <h2 className="mt-4 text-3xl font-extrabold leading-tight transition-colors group-hover:text-accent md:text-4xl">
@@ -147,25 +158,25 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
               <p className="mt-4 leading-relaxed text-slate-600 dark:text-slate-300">
                 {featuredPost.small_description}
               </p>
-              <p className="mt-5 text-sm font-bold">{featuredPost.author?.full_name ?? "Unknown author"}</p>
+              <p className="mt-5 text-sm font-bold">{BLOG_AUTHOR}</p>
             </div>
           </Link>
         </section>
       ) : (
         <section className="w-full bg-[#f3f6f5] px-4 pb-16 dark:bg-background-dark sm:px-8 lg:px-12">
-          <p className="mx-auto max-w-[1280px] rounded-2xl border border-dashed border-primary/25 p-10 text-center text-slate-500">
-            No published blog posts yet. Create your first post in the admin dashboard.
+          <p className="mx-auto max-w-(--public-shell-width) rounded-lg border border-dashed border-primary/25 p-10 text-center text-slate-500">
+            {tr("No published blog posts yet. Create your first post in the admin dashboard.", "Wali maqaal lama daabicin. Samee maqaalkaaga ugu horreeya dashboard-ka.")}
           </p>
         </section>
       )}
 
       {/* All articles */}
       <section className="w-full px-4 py-16 sm:px-8 lg:px-12" id="latest-articles">
-        <div className="mx-auto max-w-[1280px]">
-          <h2 className="text-3xl font-extrabold">Latest Articles</h2>
+        <div className="mx-auto max-w-(--public-shell-width)">
+          <SectionTitle size="md" title={t.latestArticles} />
           <div className="mt-5 flex flex-wrap gap-2">
             <Link className={chipClass(!selectedCategory)} href={buildReportsHref(1)}>
-              All
+              {tr("All", "Dhammaan")}
             </Link>
             {categories.map((category) => (
               <Link
@@ -179,24 +190,24 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
           </div>
 
           {filteredPosts.length > 0 ? (
-            <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
-              {paginatedPosts.map((post, index) => (
-                <Reveal key={post.id} delay={index * 70}>
-                  <Link className="group block" href={`/articles/${post.slug}`}>
-                    <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-200">
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:gap-8">
+              {paginatedPosts.map((post) => (
+                <Reveal key={post.id}>
+                  <Link className="group flex h-full flex-col overflow-hidden rounded-lg border border-neutral-soft pb-5 dark:border-slate-700" href={`/articles/${post.slug}`}>
+                    <div className="relative aspect-[16/9] overflow-hidden bg-slate-200">
                       <PostCover imageUrl={post.image_url} title={post.title} />
                     </div>
-                    <p className="mt-4 text-xs font-semibold">
-                      <span className="text-accent">{post.category?.name ?? "Uncategorized"}</span>
+                    <p className="mt-4 px-5 text-xs font-semibold">
+                      <span className="text-accent">{post.category?.name ?? tr("Uncategorized", "Aan la qaybin")}</span>
                       <span className="text-slate-400">
                         {" "}
-                        {formatBlogDate(post.published_at ?? post.created_at)} · {readTime(post.content)} min read
+                        {formatBlogDate(post.published_at ?? post.created_at, lang)} · {minRead(readTime(post.content))}
                       </span>
                     </p>
-                    <h3 className="mt-1.5 text-lg font-bold leading-snug transition-colors group-hover:text-accent">
+                    <h3 className="mt-1.5 px-5 text-lg font-bold leading-snug transition-colors group-hover:text-accent">
                       {post.title}
                     </h3>
-                    <p className="mt-2 line-clamp-2 text-sm text-slate-600 dark:text-slate-300">
+                    <p className="mt-2 line-clamp-2 px-5 text-sm text-slate-600 dark:text-slate-300">
                       {post.small_description}
                     </p>
                   </Link>
@@ -204,58 +215,74 @@ export default async function ReportsPage({ searchParams }: ReportsPageProps) {
               ))}
             </div>
           ) : (
-            <div className="mt-10 flex flex-col items-center gap-3 rounded-2xl bg-[#e6f0ed] p-12 text-center text-slate-600 dark:bg-white/5 dark:text-slate-300">
+            <div className="mt-10 flex flex-col items-center gap-3 rounded-lg bg-[#e6f0ed] p-12 text-center text-slate-600 dark:bg-white/5 dark:text-slate-300">
               <span className="material-symbols-outlined text-4xl text-accent">search_off</span>
               <p>
                 {searchQuery || selectedCategory
-                  ? "No articles match your search or filter."
-                  : "No additional articles yet."}
+                  ? tr("No articles match your search or filter.", "Wax maqaal ah looma helin raadintaada ama shaandhayntaada.")
+                  : tr("No additional articles yet.", "Wali maqaallo kale ma jiraan.")}
               </p>
               {searchQuery || selectedCategory ? (
                 <Link className="font-bold text-accent hover:underline" href="/articles#latest-articles">
-                  Clear filters
+                  {tr("Clear filters", "Tirtir shaandhaynta")}
                 </Link>
               ) : null}
             </div>
           )}
 
           {totalPages > 1 ? (
-            <div className="mt-12 flex flex-wrap items-center justify-center gap-2">
-              <Link
-                aria-disabled={currentPage <= 1}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                  currentPage <= 1
-                    ? "pointer-events-none bg-slate-100 text-slate-400 dark:bg-white/5"
-                    : "bg-slate-100 hover:bg-slate-200 dark:bg-white/10"
-                }`}
-                href={currentPage > 1 ? buildReportsHref(currentPage - 1, selectedCategory) : "#"}
-              >
-                Previous
-              </Link>
-              {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
+            <nav aria-label={tr("Pagination", "Bogagga")} className="mt-14 flex flex-col items-center gap-4">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link
-                  key={pageNumber}
-                  className={chipClass(pageNumber === currentPage)}
-                  href={buildReportsHref(pageNumber, selectedCategory)}
+                  aria-disabled={currentPage <= 1}
+                  className={`inline-flex h-11 items-center gap-1 rounded-full border px-4 text-sm font-bold transition-all ${
+                    currentPage <= 1
+                      ? "pointer-events-none border-neutral-soft text-slate-300 dark:border-slate-700 dark:text-slate-600"
+                      : "border-neutral-soft text-primary hover:border-accent hover:text-accent dark:border-slate-700 dark:text-white"
+                  }`}
+                  href={currentPage > 1 ? buildReportsHref(currentPage - 1, selectedCategory) : "#"}
                 >
-                  {pageNumber}
+                  <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+                  <span className="hidden sm:inline">{tr("Previous", "Hore")}</span>
                 </Link>
-              ))}
-              <Link
-                aria-disabled={currentPage >= totalPages}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                  currentPage >= totalPages
-                    ? "pointer-events-none bg-slate-100 text-slate-400 dark:bg-white/5"
-                    : "bg-slate-100 hover:bg-slate-200 dark:bg-white/10"
-                }`}
-                href={currentPage < totalPages ? buildReportsHref(currentPage + 1, selectedCategory) : "#"}
-              >
-                Next
-              </Link>
-            </div>
+
+                {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => (
+                  <Link
+                    key={pageNumber}
+                    aria-current={pageNumber === currentPage ? "page" : undefined}
+                    className={`grid h-11 w-11 place-items-center rounded-full text-sm font-bold transition-all ${
+                      pageNumber === currentPage
+                        ? "bg-accent text-white"
+                        : "border border-neutral-soft text-slate-600 hover:border-accent hover:text-accent dark:border-slate-700 dark:text-slate-300"
+                    }`}
+                    href={buildReportsHref(pageNumber, selectedCategory)}
+                  >
+                    {pageNumber}
+                  </Link>
+                ))}
+
+                <Link
+                  aria-disabled={currentPage >= totalPages}
+                  className={`inline-flex h-11 items-center gap-1 rounded-full border px-4 text-sm font-bold transition-all ${
+                    currentPage >= totalPages
+                      ? "pointer-events-none border-neutral-soft text-slate-300 dark:border-slate-700 dark:text-slate-600"
+                      : "border-neutral-soft text-primary hover:border-accent hover:text-accent dark:border-slate-700 dark:text-white"
+                  }`}
+                  href={currentPage < totalPages ? buildReportsHref(currentPage + 1, selectedCategory) : "#"}
+                >
+                  <span className="hidden sm:inline">{tr("Next", "Xiga")}</span>
+                  <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+                </Link>
+              </div>
+              <p className="text-xs text-slate-500">
+                {tr("Page", "Bogga")} {currentPage} {tr("of", "ee")} {totalPages}
+              </p>
+            </nav>
           ) : null}
         </div>
       </section>
+
+      <SubscribeSection className="bg-[#f3f6f5] dark:bg-background-dark" />
 
       <Footer />
     </main>

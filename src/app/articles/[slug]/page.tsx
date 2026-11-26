@@ -3,7 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { formatBlogDate, getPublishedBlogBySlug } from "@/lib/blogs";
+import ContentRenderer from "@/components/editor/ContentRenderer";
+import PostCover from "@/components/PostCover";
+import RelatedContent from "@/components/RelatedContent";
+import { formatBlogDate, getPublishedBlogBySlug, getPublishedBlogPosts } from "@/lib/blogs";
+import { getLang, pick } from "@/lib/i18n";
+import { BLOG_AUTHOR } from "@/lib/site-config";
 import styles from "@/app/articles/[slug]/frappe-content.module.css";
 
 type ReportDetailPageProps = {
@@ -34,6 +39,10 @@ export default async function ReportDetailPage({ params }: ReportDetailPageProps
     notFound();
   }
 
+  const [lang, recent] = await Promise.all([getLang(), getPublishedBlogPosts(4)]);
+  const related = recent.filter((item) => item.id !== post.id).slice(0, 3);
+  const tr = (en: string, so: string) => pick(lang, en, so);
+
   return (
     <main className="bg-background-light dark:bg-background-dark text-primary dark:text-slate-100 min-h-screen flex flex-col">
       <Header />
@@ -45,29 +54,25 @@ export default async function ReportDetailPage({ params }: ReportDetailPageProps
             href="/articles"
           >
             <span className="material-symbols-outlined text-base">arrow_back</span>
-            Back to Reports
+            {tr("Back to Articles", "Dib ugu noqo Maqaallada")}
           </Link>
 
-          <div className="rounded-2xl overflow-hidden border border-neutral-soft dark:border-slate-800 bg-white dark:bg-background-dark/50 shadow-xl">
-            <div className="aspect-[16/8] bg-slate-200 overflow-hidden">
-              <img
-                alt={post.title}
-                className="w-full h-full object-cover"
-                src={post.image_url ?? "/file.svg"}
-              />
+          <div className="rounded-lg overflow-hidden border border-neutral-soft dark:border-slate-800 bg-white dark:bg-background-dark/50 ">
+            <div className="relative aspect-[16/8] bg-slate-200 overflow-hidden">
+              <PostCover imageUrl={post.image_url} title={post.title} />
             </div>
 
             <div className="p-7 md:p-10 flex flex-col gap-6">
               <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-accent/10 text-accent text-xs font-bold uppercase tracking-wide">
-                  {post.category?.name ?? "Uncategorized"}
+                <span className="px-3 py-1 rounded-md bg-accent/10 text-accent text-xs font-bold uppercase tracking-wide">
+                  {post.category?.name ?? tr("Uncategorized", "Aan la qaybin")}
                 </span>
-                <span className="px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold capitalize">
+                <span className="px-3 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-semibold capitalize">
                   {post.status}
                 </span>
                 {post.featured ? (
-                  <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-semibold">
-                    Featured
+                  <span className="px-3 py-1 rounded-md bg-amber-100 text-amber-700 text-xs font-semibold">
+                    {tr("Featured", "La soo bandhigay")}
                   </span>
                 ) : null}
               </div>
@@ -82,29 +87,35 @@ export default async function ReportDetailPage({ params }: ReportDetailPageProps
                     <span className="material-symbols-outlined">person</span>
                   </div>
                   <div>
-                    <p className="font-bold">{post.author?.full_name ?? "Unknown author"}</p>
+                    <p className="font-bold">{BLOG_AUTHOR}</p>
                     <p className="text-sm text-slate-500 dark:text-slate-400">
-                      {post.author?.title ?? "Author"}
+                      Brain Story Organization
                     </p>
                   </div>
                 </div>
 
                 <div className="text-sm text-slate-500 dark:text-slate-400">
-                  Published {formatBlogDate(post.published_at ?? post.created_at)}
+                  {tr("Published", "La daabacay")} {formatBlogDate(post.published_at ?? post.created_at, lang)}
                 </div>
               </div>
             </div>
           </div>
 
-          <section className="rounded-2xl border border-neutral-soft dark:border-slate-800 bg-white dark:bg-background-dark/50 p-7 md:p-10 shadow-sm">
-            <div
-              className={styles.frappeContent}
-              dangerouslySetInnerHTML={{ __html: post.content }}
-            />
+          <section className="min-w-0 rounded-lg border border-neutral-soft dark:border-slate-800 bg-white dark:bg-background-dark/50 p-7 md:p-12 ">
+            <ContentRenderer className={`${styles.frappeContent} mx-auto max-w-[760px]`} value={post.content} />
           </section>
         </div>
       </article>
 
+      <RelatedContent
+        title={tr("More articles", "Maqaallo kale")}
+        items={related.map((item) => ({
+          href: `/articles/${encodeURIComponent(item.slug)}`,
+          title: item.title,
+          image: item.image_url,
+          meta: formatBlogDate(item.published_at ?? item.created_at, lang),
+        }))}
+      />
       <Footer />
     </main>
   );

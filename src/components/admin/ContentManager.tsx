@@ -113,7 +113,8 @@ export default function ContentManager({ type, initialItems }: ContentManagerPro
     } else {
       const result = await request(`/api/content/${type}`, "POST", payload);
       if (result?.item) {
-        setItems((prev) => [result.item!, ...prev]);
+        // Team members join the end of the order; everything else lists newest first.
+        setItems((prev) => (type === "team" ? [...prev, result.item!] : [result.item!, ...prev]));
         showToast(`${config.singular[0].toUpperCase()}${config.singular.slice(1)} added`, "success");
         resetForm();
       }
@@ -132,6 +133,27 @@ export default function ContentManager({ type, initialItems }: ContentManagerPro
       setItems((prev) => prev.map((entry) => (entry.id === item.id ? { ...entry, published: next } : entry)));
       showToast(next ? "Published on the website" : "Hidden from the website", "success");
     }
+  }
+
+  async function moveItem(index: number, direction: -1 | 1) {
+    const target = index + direction;
+    if (target < 0 || target >= items.length) return;
+    const reordered = [...items];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    // Number every member by place so equal or missing positions never get stuck.
+    const withOrder = reordered.map((item, i) => ({ ...item, position: String(i + 1) }));
+    const changed = withOrder.filter((item) => items.find((old) => old.id === item.id)?.position !== item.position);
+
+    const previous = items;
+    setItems(withOrder);
+    const results = await Promise.all(
+      changed.map((item) => request(`/api/content/${type}/${item.id}`, "PATCH", { position: item.position })),
+    );
+    if (results.some((result) => !result)) {
+      setItems(previous);
+      return;
+    }
+    showToast("Order updated", "success");
   }
 
   async function handleDelete(item: ContentItem) {
@@ -160,7 +182,7 @@ export default function ContentManager({ type, initialItems }: ContentManagerPro
           </p>
         ) : null}
 
-        {config.fields.map((field) => (
+        {config.fields.filter((field) => !field.hidden).map((field) => (
           <FieldInput key={field.key} field={field} onChange={setValue} values={values} />
         ))}
 
@@ -209,11 +231,33 @@ export default function ContentManager({ type, initialItems }: ContentManagerPro
           </div>
         ) : (
           <ul className="flex flex-col gap-3">
-            {items.map((item) => (
+            {items.map((item, index) => (
               <li
                 key={item.id}
                 className="flex items-start gap-4 rounded-xl border border-neutral-soft p-4 dark:border-slate-800"
               >
+                {type === "team" ? (
+                  <div className="flex shrink-0 flex-col gap-1">
+                    <button
+                      aria-label="Move up"
+                      className="grid h-7 w-7 place-items-center rounded-md border border-neutral-soft hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:hover:bg-slate-800"
+                      disabled={index === 0}
+                      onClick={() => moveItem(index, -1)}
+                      type="button"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">keyboard_arrow_up</span>
+                    </button>
+                    <button
+                      aria-label="Move down"
+                      className="grid h-7 w-7 place-items-center rounded-md border border-neutral-soft hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:hover:bg-slate-800"
+                      disabled={index === items.length - 1}
+                      onClick={() => moveItem(index, 1)}
+                      type="button"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">keyboard_arrow_down</span>
+                    </button>
+                  </div>
+                ) : null}
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent">
                   <span className="material-symbols-outlined">{config.icon}</span>
                 </span>
@@ -221,7 +265,7 @@ export default function ContentManager({ type, initialItems }: ContentManagerPro
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold">{String(item[config.titleKey] ?? "")}</h3>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                      className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
                         item.published ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
                       }`}
                     >
@@ -229,7 +273,7 @@ export default function ContentManager({ type, initialItems }: ContentManagerPro
                     </span>
                     {type === "testimonials" ? (
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                        className={`rounded-md px-2.5 py-0.5 text-xs font-bold ${
                           item.consent === true ? "bg-sky-100 text-sky-700" : "bg-rose-100 text-rose-700"
                         }`}
                       >
@@ -237,7 +281,7 @@ export default function ContentManager({ type, initialItems }: ContentManagerPro
                       </span>
                     ) : null}
                     {type === "projects" ? (
-                      <span className="rounded-full bg-primary/5 px-2.5 py-0.5 text-xs font-bold capitalize">
+                      <span className="rounded-md bg-primary/5 px-2.5 py-0.5 text-xs font-bold capitalize">
                         {String(item.status)}
                       </span>
                     ) : null}

@@ -4,7 +4,7 @@
 
 @theme inline {
   --color-primary: #003245;
-  --color-accent: #03b180;
+  --color-accent: #00765e;
   --color-background-light: #fcfdfd;
   --color-background-dark: #001a24;
   --color-neutral-soft: #e6ecee;
@@ -12,8 +12,18 @@
     "Segoe UI", sans-serif;
 }
 
+/* Tailwind sizes are in rem, so a smaller root size zooms every page out together (about 90%). */
+html {
+  font-size: 90%;
+}
+
 body {
   font-family: var(--font-display);
+  --public-shell-width: min(100%, 1640px, max(86vw, 900px));
+}
+
+html.dark .text-accent {
+  color: #63d6b6;
 }
 
 

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import bcrypt from "bcryptjs";
 import Link from "next/link";
 import StatCard from "@/components/dashboard/StatCard";
 import DashboardCharts from "@/components/dashboard/DashboardCharts";
-import { getSessionProfile } from "@/lib/auth";
+import { requireAdminProfile } from "@/lib/auth";
 import { getCollections } from "@/lib/db/mongodb";
 import { formatBlogDate } from "@/lib/blogs";
 
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 const MONTHS = 6;
 
 export default async function AppDashboardPage() {
+  const profile = await requireAdminProfile();
   const { blogs, categories, profiles } = await getCollections();
 
   const [totalBlogs, published, drafts, totalCategories, totalProfiles, recent, allBlogs, byCategory] =
@@ -44,7 +46,9 @@ export default async function AppDashboardPage() {
     .slice(0, 5);
 
   const now = new Date();
-  const profile = await getSessionProfile();
+  // The example password from .env.example must never stay in use: warn loudly until it is changed.
+  const ownDoc = profile ? await profiles.findOne({ _id: profile.id }, { projection: { password_hash: 1 } }) : null;
+  const usingDefaultPassword = ownDoc ? await bcrypt.compare("ChangeMe123!", ownDoc.password_hash) : false;
   const firstName = profile?.full_name.split(" ")[0] ?? "there";
   const hour = now.getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -72,6 +76,17 @@ export default async function AppDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {usingDefaultPassword ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-300 bg-rose-50 px-5 py-4 text-rose-900" role="alert">
+          <p className="text-sm font-semibold">
+            Security warning: you are still using the default password. Anyone who knows it can sign in.
+          </p>
+          <Link className="rounded-md bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700" href="/app/settings">
+            Change password now
+          </Link>
+        </div>
+      ) : null}
+
       <section className="relative overflow-hidden rounded-2xl bg-primary p-8 text-white">
                         <div className="relative flex flex-wrap items-center justify-between gap-6">
           <div>
@@ -85,7 +100,7 @@ export default async function AppDashboardPage() {
             </p>
           </div>
           <Link
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-accent px-6 font-bold text-white hover:brightness-110 transition-all"
+            className="inline-flex h-12 items-center gap-2 rounded-md bg-accent px-6 font-bold text-white hover:brightness-110 transition-all"
             href="/app/blogs/new"
           >
             <span className="material-symbols-outlined text-[20px]">edit_note</span>

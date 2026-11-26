@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import BlogCreateForm from "@/components/blogs/BlogCreateForm";
-import { getBlogAuthors, getBlogCategories } from "@/lib/blogs";
+import { requireAuthorOrAdminProfile } from "@/lib/auth";
+import { getBlogCategories } from "@/lib/blogs";
 
 export const metadata: Metadata = {
   title: "New Article | Brainstory",
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function AppNewBlogPage() {
-  const [categories, authors] = await Promise.all([getBlogCategories(), getBlogAuthors()]);
+  await requireAuthorOrAdminProfile();
+  const categories = await getBlogCategories();
 
   return (
     <div className="flex flex-col gap-6">
@@ -28,7 +30,7 @@ export default async function AppNewBlogPage() {
         </Link>
       </div>
 
-      <BlogCreateForm authors={authors} categories={categories} />
+      <BlogCreateForm categories={categories} />
     </div>
   );
 }

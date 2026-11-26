@@ -2,14 +2,9 @@
 
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Link from "@tiptap/extension-link";
-import Underline from "@tiptap/extension-underline";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
-import Table from "@tiptap/extension-table";
-import TableRow from "@tiptap/extension-table-row";
-import TableHeader from "@tiptap/extension-table-header";
-import TableCell from "@tiptap/extension-table-cell";
+import { TableKit } from "@tiptap/extension-table";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { createLowlight } from "lowlight";
 import css from "highlight.js/lib/languages/css";
@@ -37,15 +32,12 @@ lowlight.register("json", json);
 
 export default function RichTextViewer({ value }: RichTextViewerProps) {
   const editor = useEditor({
+    immediatelyRender: false,
     editable: false,
     extensions: [
       StarterKit.configure({
         codeBlock: false,
-      }),
-      Underline,
-      Link.configure({
-        autolink: true,
-        openOnClick: true,
+        link: { autolink: true, openOnClick: true },
       }),
       TaskList,
       TaskItem.configure({
@@ -54,12 +46,7 @@ export default function RichTextViewer({ value }: RichTextViewerProps) {
       CodeBlockLowlight.configure({
         lowlight,
       }),
-      Table.configure({
-        resizable: false,
-      }),
-      TableRow,
-      TableHeader,
-      TableCell,
+      TableKit,
       CustomImageExtension,
       GalleryExtension,
     ],

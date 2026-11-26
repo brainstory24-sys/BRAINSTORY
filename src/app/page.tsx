@@ -1,75 +1,82 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import Image from "next/image";
-import Link from "next/link";
+import SectionTitle from "@/components/SectionTitle";
+import SubscribeSection from "@/components/SubscribeSection";
 import Counter from "@/components/Counter";
+import HeroSlider from "@/components/HeroSlider";
+import SiteImage from "@/components/SiteImage";
+import Link from "next/link";
 import Partners from "@/components/Partners";
 import PostCover from "@/components/PostCover";
 import Reveal from "@/components/Reveal";
 import { formatBlogDate, getPublishedBlogPosts } from "@/lib/blogs";
 import { listPublicContent } from "@/lib/content";
-import { getCollections } from "@/lib/db/mongodb";
-import { getDictionary, getLang, localized } from "@/lib/i18n";
-import { getPublishedPrograms } from "@/lib/programs";
+import { DEFAULT_PROGRAMS } from "@/lib/program-data";
+import { getDictionary, getLang, localized, pick, type Lang } from "@/lib/i18n";
+import { getSiteSettings, siteImage } from "@/lib/site";
+import { heroSlides } from "@/lib/site-config";
 
-const WRAP = "mx-auto w-full max-w-[1280px] px-4 sm:px-8 lg:px-12";
-const PAGE_BG = "bg-[#f3f6f5] dark:bg-background-dark";
+export const dynamic = "force-dynamic";
 
-const pillars = [
-  {
-    icon: "favorite",
-    title: "Mental Health Care",
-    text: "Providing expert clinical support and psychological first aid to those affected by conflict, displacement, and prolonged trauma.",
-  },
-  {
-    icon: "groups",
-    title: "Community Resilience",
-    text: "Strengthening social bonds and community support systems through group counseling and peer-to-peer healing networks.",
-  },
-  {
-    icon: "handshake",
-    title: "Peacebuilding",
-    text: "Promoting lasting peace by addressing the psychological roots of conflict and supporting the social reintegration of ex-combatants.",
-  },
+const WRAP = "mx-auto w-full max-w-(--public-shell-width) px-4 sm:px-8 lg:px-12";
+const PAGE_BG ="bg-[#f3f6f5] dark:bg-background-dark";
+
+const projectHighlights = [
+  { title: "Breaking the Cycle in Jowhar" },
+  { title: "Integrating Mental Health into Protection Services" },
+  { title: "National Digital Mental Health Dialogue Series", period: "2023–2025" },
 ];
 
 const groups = [
-  "IDPs & Refugees",
-  "GBV Survivors",
-  "Ex-combatants",
-  "Orphaned Youth",
-  "Widowed Women",
-  "Conflict Victims",
+  { en: "Internally displaced families", so: "Qoysaska gudaha ku barakacay" },
+  { en: "Survivors of gender-based violence", so: "Dadka ka badbaaday rabshadaha ku salaysan jinsiga" },
+  { en: "Women and children affected by violence", so: "Haweenka iyo carruurta ay rabshaduhu saameeyeen" },
+  { en: "Youth at risk of recruitment", so: "Dhallinyarada halista ugu jirta in la qorto" },
+  { en: "Ex-combatants and security personnel", so: "Dagaalyahannadii hore iyo shaqaalaha amniga" },
+  { en: "Persons with disabilities", so: "Dadka naafada ah" },
+  { en: "People living with HIV", so: "Dadka la nool HIV" },
+  { en: "Frontline and protection workers", so: "Shaqaalaha safka hore iyo kuwa ilaalinta" },
 ];
 
 type StoryPost = Awaited<ReturnType<typeof getPublishedBlogPosts>>[number];
 
-function StoryMeta({ post }: { post: StoryPost }) {
+function StoryMeta({ post, lang }: { post: StoryPost; lang: Lang }) {
   return (
     <p className="text-xs font-semibold">
-      <span className="text-accent">{post.category?.name ?? "Uncategorized"}</span>
-      <span className="text-slate-400"> · {formatBlogDate(post.published_at ?? post.created_at)}</span>
+      <span className="text-accent">{post.category?.name ?? pick(lang, "Uncategorized", "Aan la qaybin")}</span>
+      <span className="text-slate-400"> · {formatBlogDate(post.published_at ?? post.created_at, lang)}</span>
     </p>
   );
 }
 
 export default async function Home() {
-  const recent = await getPublishedBlogPosts(12);
+  const [lang, recent, settings, publicTestimonials, projects] = await Promise.all([
+    getLang(),
+    getPublishedBlogPosts(12),
+    getSiteSettings(),
+    listPublicContent("testimonials"),
+    listPublicContent("projects"),
+  ]);
   const posts = [...recent.filter((post) => post.featured), ...recent.filter((post) => !post.featured)].slice(0, 3);
   const [featured, ...others] = posts;
 
-  const { blogs } = await getCollections();
-  const storyCount = await blogs.countDocuments({ status: "published" });
-  const programCount = (await getPublishedPrograms()).length;
-  const lang = await getLang();
   const t = getDictionary(lang);
-  const testimonials = (await listPublicContent("testimonials")).slice(0, 3);
+  const testimonials = publicTestimonials.slice(0, 3);
+  const highlights = projectHighlights.flatMap((highlight) => {
+    const project = projects.find(({ title }) => title === highlight.title);
+    return project ? [{ ...highlight, project }] : [];
+  });
+  const projectDate = new Intl.DateTimeFormat(lang === "so" ? "so-SO" : "en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  });
 
+  const tr = (en: string, so: string) => pick(lang, en, so);
   const stats = [
-    { value: 2022, label: "Year founded", plain: true },
-    { value: programCount, label: "Core programs" },
-    { value: groups.length, label: "Communities we serve" },
-    { value: storyCount, label: "Published stories" },
+    { value: 8, suffix: "", label: tr("Cities reached", "Magaalooyinka la gaaray") },
+    { value: 460, suffix: "+", label: tr("People trained or convened, 2025–2026", "Dadka la tababaray ama la isu keenay, 2025–2026") },
+    { value: 100_000, suffix: "+", label: tr("Estimated online dialogue reach, 2023–2025", "Qiyaasta gaarsiinta wadahadallada online-ka, 2023–2025") },
+    { value: 57_000, suffix: "+", label: tr("Public video views as of 11 November 2026", "Daawashada fiidiyowyada ilaa 11 Nofeembar 2026") },
   ];
 
   return (
@@ -77,72 +84,59 @@ export default async function Home() {
       <Header />
 
       {/* Hero */}
-      <section className={PAGE_BG}>
-        <div className={`${WRAP} grid items-center gap-12 pb-16 pt-12 lg:grid-cols-12 lg:pb-20 lg:pt-16`}>
-          <div className="admin-animate lg:col-span-7">
-            <h1 className="max-w-[560px] text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.5rem] [text-wrap:balance]">
-              Building Resilience and Mental Wellness in Somalia
-            </h1>
-            <p className="mt-6 max-w-[520px] text-lg leading-relaxed text-slate-600 dark:text-slate-300">
-              Brain Story Organization (BSO) is a Somali-led NGO dedicated to addressing the
-              critical mental health crisis and fostering community peace through expert care and
-              advocacy.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                className="inline-flex h-12 items-center rounded-full bg-accent px-7 text-sm font-bold text-white transition-all hover:brightness-110"
-                href="/contact"
-              >
-                Get Involved
-              </Link>
-              <Link
-                className="inline-flex h-12 items-center rounded-full border border-primary/25 px-7 text-sm font-bold text-primary transition-colors hover:border-primary dark:border-white/30 dark:text-white"
-                href="/programs"
-              >
-                Explore Programs
-              </Link>
-            </div>
-          </div>
+      <section>
+        <div className="relative isolate flex min-h-[460px] items-center overflow-hidden bg-primary sm:min-h-[500px] lg:min-h-[560px]">
+          <HeroSlider
+            images={heroSlides(settings)}
+          />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-slate-950/65" />
 
-          <div className="relative lg:col-span-5">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] shadow-xl shadow-primary/10">
-              <Image
-                alt="Brain Story Organization community session"
-                className="object-cover"
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 40vw"
-                src="/SAWIR/WhatsApp Image 2026-02-06 at 4.40.36 PM.jpeg"
-              />
-            </div>
-            <div className="absolute -bottom-6 left-4 rounded-2xl bg-white px-5 py-4 shadow-lg dark:bg-slate-800 sm:-left-6">
-              <div className="mb-2 flex gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-accent/60" />
-                <span className="h-1.5 w-1.5 rounded-full bg-accent/40" />
-                <span className="h-1.5 w-1.5 rounded-full bg-accent/25" />
+          <div className={`${WRAP} py-14 lg:py-16`}>
+            <div className="mx-auto max-w-[780px]">
+              <h1 className="text-4xl font-extrabold leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-[4rem] [text-wrap:balance]">
+                {tr("Mental health and peacebuilding in Somalia", "Caafimaadka maskaxda iyo nabad-dhisidda Soomaaliya")}
+              </h1>
+              <p className="mt-6 max-w-[600px] text-lg leading-relaxed text-white/85">
+                {tr(
+                  "Brain Story Organization (BSO) is a Somali-led, woman-led organisation working to make mental health and psychosocial support a right for every Somali.",
+                  "Brain Story Organization (BSO) waa urur Soomaaliyeed oo haweeney hoggaamiso, kana shaqeeya in caafimaadka maskaxda iyo taageerada nafsi-bulsho ay noqdaan xuquuq qof kasta oo Soomaali ah.",
+                )}
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link
+                  className="inline-flex h-12 items-center rounded-md bg-accent px-7 text-sm font-bold text-white transition-all hover:brightness-110"
+                  href="/contact"
+                >
+                  {tr("Partner with BSO", "La shaqee BSO")}
+                </Link>
+                <Link
+                  className="inline-flex h-12 items-center rounded-md border border-white/40 bg-white/5 px-7 text-sm font-bold text-white transition-colors hover:bg-white/15"
+                  href="/programs"
+                >
+                  {tr("Explore Programs", "Eeg Barnaamijyada")}
+                </Link>
               </div>
-              <p className="max-w-[170px] text-sm font-bold leading-snug">Mental Health · Resilience · Peace</p>
             </div>
           </div>
         </div>
 
         {/* Numbers */}
-        <div className={WRAP}>
-          <dl className="grid grid-cols-2 border-t border-primary/15 lg:grid-cols-4 dark:border-white/15">
+        <div className={`${PAGE_BG}`}>
+         <div className={WRAP}>
+          <dl className="grid grid-cols-2 border-t border-primary/15 sm:grid-cols-4 dark:border-white/15">
             {stats.map((stat, index) => (
               <div
                 key={stat.label}
-                className={`px-4 py-6 sm:px-6 ${index > 0 ? "lg:border-l border-primary/15 dark:border-white/15" : ""} ${
-                  index % 2 === 1 ? "border-l border-primary/15 dark:border-white/15" : ""
-                }`}
+                className={`border-primary/15 px-4 py-6 sm:px-6 dark:border-white/15 ${index % 2 === 1 ? "border-l" : ""} ${index === 2 ? "sm:border-l" : ""} ${index >= 2 ? "border-t sm:border-t-0" : ""}`}
               >
                 <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">{stat.label}</dt>
-                <dd className="mt-1 text-4xl font-extrabold">
-                  <Counter plain={stat.plain} value={stat.value} />
+                <dd className="mt-1 text-3xl font-extrabold sm:text-4xl">
+                  <Counter suffix={stat.suffix} value={stat.value} />
                 </dd>
               </div>
             ))}
           </dl>
+         </div>
         </div>
       </section>
 
@@ -150,21 +144,22 @@ export default async function Home() {
       <section className="bg-white py-20 dark:bg-background-dark/60 md:py-24">
         <Reveal className={`${WRAP} grid gap-12 lg:grid-cols-12`}>
           <div className="lg:col-span-5">
-            <span className="text-xs font-bold uppercase tracking-widest text-accent">What we do</span>
-            <h2 className="mt-3 text-3xl font-extrabold">Core Mission Pillars</h2>
+            <SectionTitle eyebrow={tr("What we do", "Waxa aan qabanno")} size="md" title={tr("Five programme pillars", "Shanta tiir ee barnaamijyada")} />
             <p className="mt-4 max-w-[380px] leading-relaxed text-slate-600 dark:text-slate-300">
-              We address the psychological and social needs of our community through specialized
-              interventions that restore dignity and hope.
+              {tr(
+                "We address the psychological and social needs of our community through specialized interventions that restore dignity and hope.",
+                "Waxaan ka jawaabnaa baahiyaha nafsiga ah iyo kuwa bulsho ee bulshadayada annagoo adeegsanayna waxqabadyo gaar ah oo soo celiya sharafta iyo rajada.",
+              )}
             </p>
             <Link
               className="mt-6 inline-block text-sm font-bold text-accent underline underline-offset-4 hover:brightness-90"
               href="/programs"
             >
-              Our Programs
+              {tr("Our Programs", "Barnaamijyadayada")}
             </Link>
           </div>
           <ul className="lg:col-span-7">
-            {pillars.map((pillar, index) => (
+            {DEFAULT_PROGRAMS.map((pillar, index) => (
               <li
                 key={pillar.title}
                 className={`flex gap-5 py-7 ${index > 0 ? "border-t border-neutral-soft dark:border-slate-700" : ""} ${
@@ -175,9 +170,9 @@ export default async function Home() {
                   <span className="material-symbols-outlined text-[22px]">{pillar.icon}</span>
                 </span>
                 <div>
-                  <h3 className="text-lg font-bold">{pillar.title}</h3>
+                  <h3 className="text-lg font-bold">{localized(pillar, "title", lang)}</h3>
                   <p className="mt-1.5 max-w-[520px] text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                    {pillar.text}
+                    {localized(pillar, "description", lang)}
                   </p>
                 </div>
               </li>
@@ -189,28 +184,26 @@ export default async function Home() {
       {/* Who we serve */}
       <section className="bg-primary py-16 text-white md:py-20">
         <Reveal className={`${WRAP} grid items-center gap-12 lg:grid-cols-12`}>
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl lg:col-span-5 lg:aspect-[5/5]">
-            <Image
+          <div className="relative aspect-[4/3] overflow-hidden rounded-lg lg:col-span-5 lg:aspect-[5/5]">
+            <SiteImage
               alt="Community meeting"
               className="object-cover"
               fill
               sizes="(max-width: 1024px) 100vw, 40vw"
-              src="/SAWIR/3b00924a-e3ad-442d-8515-5e7693b63f7b.jpeg"
+              src={siteImage(settings, "home_serve_image")}
             />
           </div>
           <div className="lg:col-span-7">
-            <span className="text-xs font-bold uppercase tracking-widest text-emerald-300">Who we serve</span>
-            <h2 className="mt-3 max-w-[520px] text-3xl font-extrabold leading-tight md:text-4xl">
-              Empowering Every Member of Our Community
-            </h2>
+            <SectionTitle eyebrow={tr("Who we serve", "Cidda aan u adeegno")} light size="md" title={tr("Empowering Every Member of Our Community", "Awood-siinta Xubin kasta oo Bulshadayada ka mid ah")} />
             <p className="mt-4 max-w-[520px] leading-relaxed text-slate-300">
-              BSO provides specialized, culturally-sensitive care to the most vulnerable groups
-              across Somalia, ensuring no one is left behind in the journey towards mental
-              wellness.
+              {tr(
+                "BSO provides specialized, culturally-sensitive care to the most vulnerable groups across Somalia, ensuring no one is left behind in the journey towards mental wellness.",
+                "BSO waxay siisaa daryeel gaar ah oo la jaanqaadaya dhaqanka kooxaha ugu nugul Soomaaliya oo dhan, iyadoo hubinaysa in qofna ka dhicin safarka caafimaadka maskaxda.",
+              )}
             </p>
             <ul className="mt-8 grid gap-x-10 sm:grid-cols-2">
-              {groups.map((label) => (
-                <li key={label} className="flex items-center gap-3 border-b border-white/10 py-3.5">
+              {groups.map((group) => (
+                <li key={group.en} className="flex items-center gap-3 border-b border-white/10 py-3.5">
                   <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-white">
                     <svg aria-hidden="true" className="h-3 w-3" fill="none" viewBox="0 0 12 12">
                       <path
@@ -222,32 +215,69 @@ export default async function Home() {
                       />
                     </svg>
                   </span>
-                  <span className="text-sm font-medium">{label}</span>
+                  <span className="text-sm font-medium">{tr(group.en, group.so)}</span>
                 </li>
               ))}
             </ul>
             <Link
-              className="mt-8 inline-flex h-11 items-center rounded-full bg-accent px-6 text-sm font-bold text-white transition-all hover:brightness-110"
+              className="mt-8 inline-flex h-11 items-center rounded-md bg-accent px-6 text-sm font-bold text-white transition-all hover:brightness-110"
               href="/impact"
             >
-              View detailed program impact
+              {tr("View detailed program impact", "Arag saameynta barnaamijyada oo faahfaahsan")}
             </Link>
           </div>
         </Reveal>
       </section>
 
+      {highlights.length > 0 ? (
+        <section aria-labelledby="project-highlights" className="bg-[#f3f6f5] py-14 dark:bg-background-dark md:py-20">
+          <div className={WRAP}>
+            <div className="flex flex-wrap items-baseline justify-between gap-4">
+              <h2 className="text-3xl font-extrabold md:text-4xl" id="project-highlights">
+                {tr("Work in the community", "Shaqada aan bulshada ka qabanno")}
+              </h2>
+              <Link className="text-sm font-bold text-accent underline underline-offset-4" href="/projects">
+                {tr("All projects", "Dhammaan mashaariicda")}
+              </Link>
+            </div>
+            <ul className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:gap-8">
+              {highlights.map(({ project, period }) => {
+                const date = Date.parse(String(project.start_date || project.end_date));
+                const displayDate = Number.isFinite(date) ? projectDate.format(date) : period;
+
+                return (
+                  <li className="min-w-0 overflow-hidden rounded-lg border border-neutral-soft bg-white dark:border-slate-700 dark:bg-slate-900" key={project.id}>
+                    <div className="relative aspect-[2/1] overflow-hidden">
+                      <PostCover imageUrl={String(project.image_url).trim() || null} title="" />
+                    </div>
+                    <div className="p-5">
+                      <h3 className="text-lg font-bold leading-snug">
+                        <Link className="underline-offset-4 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" href={`/projects/${encodeURIComponent(project.id)}`}>
+                          {localized(project, "title", lang)}
+                        </Link>
+                      </h3>
+                      {displayDate ? <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{displayDate}</p> : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
       {/* Latest articles */}
       <section className={`${PAGE_BG} py-20 md:py-24`}>
         <Reveal className={WRAP}>
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="text-3xl font-extrabold">{t.latestArticles}</h2>
-              <p className="mt-2 text-slate-600 dark:text-slate-300">
-                Stories, field reports, and mental health insights from our team.
-              </p>
-            </div>
+            <SectionTitle size="md" title={t.latestArticles}>
+              {tr(
+                "Stories, field reports, and mental health insights from our team.",
+                "Sheekooyin, warbixinno goobta laga qaaday, iyo aragtiyo caafimaadka maskaxda ah oo ka timid kooxdayada.",
+              )}
+            </SectionTitle>
             <Link className="text-sm font-bold text-accent hover:underline" href="/articles">
-              All articles
+              {tr("All articles", "Dhammaan maqaallada")}
             </Link>
           </div>
 
@@ -258,14 +288,14 @@ export default async function Home() {
                 href={`/articles/${featured.slug}`}
               >
                 <div
-                  className={`relative overflow-hidden rounded-2xl bg-slate-200 ${
+                  className={`relative overflow-hidden rounded-lg bg-slate-200 ${
                     others.length > 0 ? "aspect-[16/10]" : "aspect-[21/9]"
                   }`}
                 >
                   <PostCover imageUrl={featured.image_url} title={featured.title} />
                 </div>
                 <div className="mt-5">
-                  <StoryMeta post={featured} />
+                  <StoryMeta lang={lang} post={featured} />
                   <h3 className="mt-2 max-w-[640px] text-2xl font-extrabold leading-snug transition-colors group-hover:text-accent md:text-3xl">
                     {featured.title}
                   </h3>
@@ -283,7 +313,7 @@ export default async function Home() {
                         <PostCover imageUrl={post.image_url} title={post.title} />
                       </div>
                       <div className="min-w-0">
-                        <StoryMeta post={post} />
+                        <StoryMeta lang={lang} post={post} />
                         <h3 className="mt-1.5 text-lg font-bold leading-snug transition-colors group-hover:text-accent">
                           {post.title}
                         </h3>
@@ -297,8 +327,8 @@ export default async function Home() {
               ) : null}
             </div>
           ) : (
-            <p className="rounded-2xl border border-dashed border-primary/25 p-10 text-center text-slate-500">
-              No stories have been published yet. Check back soon.
+            <p className="rounded-lg border border-dashed border-primary/25 p-10 text-center text-slate-500">
+              {tr("No stories have been published yet. Check back soon.", "Wali sheeko lama daabicin. Dib u soo eeg dhawaan.")}
             </p>
           )}
         </Reveal>
@@ -308,14 +338,12 @@ export default async function Home() {
       {testimonials.length > 0 ? (
         <section className="bg-white py-20 dark:bg-background-dark/60 md:py-24">
           <Reveal className={WRAP}>
-            <h2 className="mb-10 text-3xl font-extrabold">{t.testimonials}</h2>
+            <SectionTitle className="mb-10" size="md" title={t.testimonials} />
             <div className="grid gap-5 md:grid-cols-3">
-              {testimonials.map((item, index) => (
+              {testimonials.map((item) => (
                 <figure
                   key={item.id}
-                  className={`flex flex-col justify-between gap-8 rounded-2xl p-7 ${
-                    index % 2 === 1 ? "bg-[#f3e9d8] dark:bg-white/10" : "bg-[#e6f0ed] dark:bg-white/5"
-                  }`}
+                  className="flex flex-col justify-between gap-8 rounded-lg border border-neutral-soft bg-white p-7 dark:border-slate-700 dark:bg-slate-900"
                 >
                   <blockquote className="font-medium leading-relaxed text-primary dark:text-slate-100">
                     &ldquo;{localized(item, "quote", lang)}&rdquo;
@@ -343,31 +371,35 @@ export default async function Home() {
 
       <Partners className={PAGE_BG} />
 
+      <SubscribeSection />
+
       {/* Call to action */}
       <section className={`${PAGE_BG} pb-20`}>
         <div className={WRAP}>
-          <div className="flex flex-col items-start justify-between gap-8 rounded-3xl bg-accent px-8 py-12 text-white md:flex-row md:items-center md:px-14 md:py-14">
+          <div className="flex flex-col items-start justify-between gap-8 rounded-lg bg-accent px-8 py-12 text-white md:flex-row md:items-center md:px-14 md:py-14">
             <div className="max-w-[560px]">
               <h2 className="text-3xl font-extrabold leading-tight md:text-4xl">
-                Empower Minds, Restore Hope
+                {tr("Support mental health in Somalia", "Taageer caafimaadka maskaxda ee Soomaaliya")}
               </h2>
               <p className="mt-3 text-white/85">
-                Join us in our mission to bring expert clinical mental health support to every
-                corner of Somalia.
+                {tr(
+                  "Partner with us to bring mental health and psychosocial support to Somali communities.",
+                  "Nala shaqee si aan taageerada caafimaadka maskaxda iyo taageerada nafsi-bulsho u gaarsiinno bulshooyinka Soomaaliyeed.",
+                )}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                className="inline-flex h-12 items-center rounded-full bg-primary px-7 text-sm font-bold text-white transition-colors hover:bg-primary/85"
+                className="inline-flex h-12 items-center rounded-md bg-primary px-7 text-sm font-bold text-white transition-colors hover:bg-primary/85"
                 href="/contact"
               >
-                Get in Touch
+                {tr("Get in Touch", "Nala soo xiriir")}
               </Link>
               <Link
-                className="inline-flex h-12 items-center rounded-full border border-white/60 px-7 text-sm font-bold text-white transition-colors hover:bg-white/10"
+                className="inline-flex h-12 items-center rounded-md border border-white/60 px-7 text-sm font-bold text-white transition-colors hover:bg-white/10"
                 href="/impact"
               >
-                View Impact Reports
+                {tr("View Impact Reports", "Arag Warbixinnada Saameynta")}
               </Link>
             </div>
           </div>

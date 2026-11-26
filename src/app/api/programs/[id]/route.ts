@@ -1,12 +1,16 @@
 import { revalidatePath } from "next/cache";
+import { badRequest, limited, readJson } from "@/lib/api-guard";
 import { NextResponse } from "next/server";
 import { getSessionProfile } from "@/lib/auth";
 import { getCollections } from "@/lib/db/mongodb";
 import { isValidImageUrl } from "@/lib/images";
+import { PROGRAM_ICONS } from "@/lib/program-data";
 
 type ProgramPayload = {
   title?: string;
   description?: string;
+  title_so?: string;
+  description_so?: string;
   icon?: string;
   image_url?: string;
   status?: string;
@@ -25,17 +29,22 @@ function refresh() {
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const blocked = limited(request, "api-write", 90, 60_000);
+  if (blocked) return blocked;
+
   const { id } = await params;
   if (!(await isAdmin())) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json()) as ProgramPayload;
+  const payload = await readJson<ProgramPayload>(request);
+  if (!payload) return badRequest();
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
 
   if (payload.title !== undefined) {
     const title = String(payload.title).trim();
     if (!title) return NextResponse.json({ success: false, error: "Title is required." }, { status: 400 });
+    if (title.length > 150) return badRequest("The title is too long.");
     update.title = title;
   }
   if (payload.description !== undefined) {
@@ -43,9 +52,20 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (!description) {
       return NextResponse.json({ success: false, error: "Description is required." }, { status: 400 });
     }
+    if (description.length > 1500) return badRequest("The description is too long.");
     update.description = description;
   }
-  if (payload.icon !== undefined) update.icon = String(payload.icon);
+  if (payload.title_so !== undefined) {
+    const titleSo = String(payload.title_so).trim();
+    if (titleSo.length > 150) return badRequest("The Somali title is too long.");
+    update.title_so = titleSo;
+  }
+  if (payload.description_so !== undefined) {
+    const descriptionSo = String(payload.description_so).trim();
+    if (descriptionSo.length > 1500) return badRequest("The Somali description is too long.");
+    update.description_so = descriptionSo;
+  }
+  if (payload.icon !== undefined && PROGRAM_ICONS.includes(String(payload.icon))) update.icon = String(payload.icon);
   if (payload.image_url !== undefined) {
     const imageUrl = String(payload.image_url).trim();
     if (imageUrl && !isValidImageUrl(imageUrl)) {
@@ -66,6 +86,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const blocked = limited(_request, "api-write", 90, 60_000);
+  if (blocked) return blocked;
+
   const { id } = await params;
   if (!(await isAdmin())) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });

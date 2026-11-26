@@ -18,7 +18,7 @@ export default function LanguageToggle({ lang }: { lang: Lang }) {
   return (
     <div
       aria-label="Language"
-      className={`inline-flex h-9 items-center rounded-full bg-slate-200/70 p-0.5 text-[11px] font-bold dark:bg-white/10 ${
+      className={`inline-flex h-9 items-center rounded-md bg-slate-200/70 p-0.5 text-[11px] font-bold dark:bg-white/10 ${
         pending ? "opacity-60" : ""
       }`}
       role="group"
@@ -27,9 +27,9 @@ export default function LanguageToggle({ lang }: { lang: Lang }) {
         <button
           key={code}
           aria-pressed={lang === code}
-          className={`h-full rounded-full px-3 uppercase transition-colors ${
+          className={`h-full rounded-md px-3 uppercase transition-colors ${
             lang === code
-              ? "bg-white text-primary shadow-sm dark:bg-slate-700 dark:text-white"
+              ? "bg-white text-primary dark:bg-slate-700 dark:text-white"
               : "text-slate-500 hover:text-primary dark:hover:text-white"
           }`}
           onClick={() => choose(code)}

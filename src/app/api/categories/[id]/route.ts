@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { badRequest, limited, readJson } from "@/lib/api-guard";
 import { NextResponse } from "next/server";
 import { getSessionProfile } from "@/lib/auth";
 import { getCollections } from "@/lib/db/mongodb";
@@ -14,18 +15,26 @@ async function requireAdmin() {
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const blocked = limited(request, "api-write", 90, 60_000);
+  if (blocked) return blocked;
+
   const { id } = await params;
   const { authorized } = await requireAdmin();
   if (!authorized) {
     return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  const payload = (await request.json()) as CategoryPayload;
+  const payload = await readJson<CategoryPayload>(request);
+  if (!payload) return badRequest();
   const name = String(payload.name ?? "").trim();
   const description = payload.description ? String(payload.description).trim() : null;
 
   if (!name) {
     return NextResponse.json({ success: false, error: "Category name is required." }, { status: 400 });
+  }
+
+  if (name.length > 100 || (description?.length ?? 0) > 500) {
+    return badRequest("The name or description is too long.");
   }
 
   const { categories } = await getCollections();
@@ -46,6 +55,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const blocked = limited(_request, "api-write", 90, 60_000);
+  if (blocked) return blocked;
+
   const { id } = await params;
   const { authorized } = await requireAdmin();
   if (!authorized) {

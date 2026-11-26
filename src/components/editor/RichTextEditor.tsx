@@ -3,15 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Link from "@tiptap/extension-link";
-import Underline from "@tiptap/extension-underline";
 import Placeholder from "@tiptap/extension-placeholder";
 import TaskList from "@tiptap/extension-task-list";
 import TaskItem from "@tiptap/extension-task-item";
-import Table from "@tiptap/extension-table";
-import TableRow from "@tiptap/extension-table-row";
-import TableHeader from "@tiptap/extension-table-header";
-import TableCell from "@tiptap/extension-table-cell";
+import { TableKit } from "@tiptap/extension-table";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
 import { createLowlight } from "lowlight";
 import css from "highlight.js/lib/languages/css";
@@ -49,20 +44,21 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
 
   const initialContent = useMemo(() => parseEditorContent(value), [value]);
   const editor = useEditor({
+    immediatelyRender: false,
+    shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({
         codeBlock: false,
+        link: {
+          autolink: true,
+          openOnClick: false,
+          HTMLAttributes: {
+            class: "text-accent underline underline-offset-4",
+          },
+        },
       }),
-      Underline,
       Placeholder.configure({
         placeholder: "Start writing your story... Use / for quick commands.",
-      }),
-      Link.configure({
-        autolink: true,
-        openOnClick: false,
-        HTMLAttributes: {
-          class: "text-accent underline underline-offset-4",
-        },
       }),
       TaskList,
       TaskItem.configure({
@@ -71,12 +67,7 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
       CodeBlockLowlight.configure({
         lowlight,
       }),
-      Table.configure({
-        resizable: true,
-      }),
-      TableRow,
-      TableHeader,
-      TableCell,
+      TableKit.configure({ table: { resizable: true } }),
       CustomImageExtension,
       GalleryExtension,
     ],
@@ -106,7 +97,7 @@ export default function RichTextEditor({ value, onChange }: RichTextEditorProps)
       return;
     }
 
-    editor.commands.setContent(parseEditorContent(value), false);
+    editor.commands.setContent(parseEditorContent(value), { emitUpdate: false });
   }, [editor, value]);
 
   if (!editor) {

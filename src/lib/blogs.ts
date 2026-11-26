@@ -95,8 +95,8 @@ export function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export function formatBlogDate(value: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+export function formatBlogDate(value: string, lang: "en" | "so" = "en"): string {
+  return new Intl.DateTimeFormat(lang === "so" ? "so-SO" : "en-US", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -157,6 +157,12 @@ export type AdminBlogFilters = {
   q?: string;
   status?: "draft" | "published";
   categoryId?: string;
+  /** Restrict the list to one author (used for non-admin users). */
+  authorId?: string;
+  /** Part of the article ID (its slug). */
+  slug?: string;
+  sort?: "created_at" | "updated_at" | "title";
+  dir?: "asc" | "desc";
 };
 
 export async function getAdminBlogsPage(
@@ -180,11 +186,18 @@ export async function getAdminBlogsPage(
   }
   if (filters.status) filter.status = filters.status;
   if (filters.categoryId) filter.category_id = filters.categoryId;
+  if (filters.authorId) filter.author_id = filters.authorId;
+  if (filters.slug?.trim()) {
+    const escapedSlug = filters.slug.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.slug = { $regex: escapedSlug, $options: "i" };
+  }
+  const sortField = filters.sort ?? "created_at";
+  const sortDir = filters.dir === "asc" ? 1 : -1;
 
   const [docs, total] = await Promise.all([
     blogs
       .find(filter)
-      .sort({ created_at: -1 })
+      .sort({ [sortField]: sortDir })
       .skip((safePage - 1) * safePageSize)
       .limit(safePageSize)
       .toArray(),

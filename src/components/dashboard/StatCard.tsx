@@ -17,7 +17,7 @@ export default function StatCard({ label, value, hint, href, icon, badge }: Stat
           <span className="material-symbols-outlined">{icon ?? "analytics"}</span>
         </div>
         {badge ? (
-          <span className="rounded-full bg-primary/5 px-2.5 py-1 text-xs font-bold text-primary">
+          <span className="rounded-md bg-primary/5 px-2.5 py-1 text-xs font-bold text-primary">
             {badge}
           </span>
         ) : null}
@@ -25,7 +25,7 @@ export default function StatCard({ label, value, hint, href, icon, badge }: Stat
       <p className="mt-4 text-3xl font-black text-primary">{value}</p>
       <p className="mt-1 text-sm font-semibold text-slate-700">{label}</p>
       {hint ? (
-        <p className="mt-3 text-xs text-slate-400">{href ? `${hint} →` : hint}</p>
+        <p className="mt-3 text-xs text-slate-400">{hint}</p>
       ) : null}
     </article>
   );

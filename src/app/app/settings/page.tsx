@@ -72,11 +72,11 @@ export default async function AppSettingsPage() {
           </label>
           <label className="flex flex-col gap-2">
             <span className="text-sm font-semibold">New password</span>
-            <input className={inputClass} minLength={8} name="new_password" required type="password" />
+            <input className={inputClass} minLength={10} name="new_password" required type="password" />
           </label>
           <label className="flex flex-col gap-2">
             <span className="text-sm font-semibold">Confirm new password</span>
-            <input className={inputClass} minLength={8} name="confirm_password" required type="password" />
+            <input className={inputClass} minLength={10} name="confirm_password" required type="password" />
           </label>
           <button
             className="mt-2 h-12 rounded-xl bg-primary font-bold text-white hover:brightness-110 transition-all"

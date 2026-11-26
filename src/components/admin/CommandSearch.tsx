@@ -144,7 +144,7 @@ export default function CommandSearch({ pages }: CommandSearchProps) {
                         <span className="block truncate text-sm font-semibold">{result.title}</span>
                         <span className="block truncate text-xs text-slate-400">{result.sub}</span>
                       </span>
-                      <span className="rounded-full bg-primary/5 px-2 py-0.5 text-[11px] font-bold">
+                      <span className="rounded-md bg-primary/5 px-2 py-0.5 text-[11px] font-bold">
                         {result.type}
                       </span>
                     </Link>

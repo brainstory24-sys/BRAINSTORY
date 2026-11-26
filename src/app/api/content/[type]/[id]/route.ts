@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { badRequest, limited, readJson } from "@/lib/api-guard";
 import { NextResponse } from "next/server";
 import { getSessionProfile } from "@/lib/auth";
 import { CONTENT_CONFIG, isContentType } from "@/lib/content-config";
@@ -13,6 +14,9 @@ async function isAdmin() {
 }
 
 export async function PATCH(request: Request, { params }: RouteContext) {
+  const blocked = limited(request, "api-write", 90, 60_000);
+  if (blocked) return blocked;
+
   const { type, id } = await params;
   if (!isContentType(type)) {
     return NextResponse.json({ success: false, error: "Unknown content type." }, { status: 404 });
@@ -22,7 +26,8 @@ export async function PATCH(request: Request, { params }: RouteContext) {
   }
 
   const config = CONTENT_CONFIG[type];
-  const payload = (await request.json()) as Record<string, unknown>;
+  const payload = await readJson<Record<string, unknown>>(request);
+  if (!payload) return badRequest();
   const parsed = parseFields(config.fields, payload, true);
   if ("error" in parsed) {
     return NextResponse.json({ success: false, error: parsed.error }, { status: 400 });
@@ -56,6 +61,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 }
 
 export async function DELETE(_request: Request, { params }: RouteContext) {
+  const blocked = limited(_request, "api-write", 90, 60_000);
+  if (blocked) return blocked;
+
   const { type, id } = await params;
   if (!isContentType(type)) {
     return NextResponse.json({ success: false, error: "Unknown content type." }, { status: 404 });

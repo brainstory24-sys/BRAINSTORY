@@ -1,9 +1,13 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getCollections } from "@/lib/db/mongodb";
-import { SESSION_COOKIE, verifySession } from "@/lib/session";
+import { credentialVersion, SESSION_COOKIE, verifySession } from "@/lib/session";
 
 export type ProfileRole = "super_admin" | "admin" | "author";
+
+export function isProfileRole(role: unknown): role is ProfileRole {
+  return role === "super_admin" || role === "admin" || role === "author";
+}
 
 export type AppProfile = {
   id: string;
@@ -17,14 +21,17 @@ export type AppProfile = {
 /** Returns the signed-in profile from the session cookie, or null. */
 export async function getSessionProfile(): Promise<AppProfile | null> {
   const cookieStore = await cookies();
-  const userId = await verifySession(cookieStore.get(SESSION_COOKIE)?.value);
-  if (!userId) {
+  const session = await verifySession(cookieStore.get(SESSION_COOKIE)?.value);
+  if (!session) {
     return null;
   }
 
   const { profiles } = await getCollections();
-  const doc = await profiles.findOne({ _id: userId });
-  if (!doc) {
+  const doc = await profiles.findOne(
+    { _id: session.userId },
+    { projection: { full_name: 1, username: 1, email: 1, avatar_url: 1, role: 1, password_hash: 1 } },
+  );
+  if (!doc || !isProfileRole(doc.role) || !doc.password_hash || credentialVersion(doc.password_hash) !== session.credential) {
     return null;
   }
 
@@ -47,8 +54,9 @@ export async function requireUser() {
 }
 
 export async function getCurrentProfile() {
-  await requireUser();
-  return getSessionProfile();
+  const profile = await getSessionProfile();
+  if (!profile) redirect("/auth/login");
+  return profile;
 }
 
 export async function requireAdminProfile() {

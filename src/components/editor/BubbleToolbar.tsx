@@ -1,6 +1,7 @@
 "use client";
 
-import { BubbleMenu, type Editor } from "@tiptap/react";
+import type { Editor } from "@tiptap/react";
+import { BubbleMenu } from "@tiptap/react/menus";
 import { useState } from "react";
 
 type BubbleToolbarProps = {
@@ -33,7 +34,7 @@ export default function BubbleToolbar({ editor }: BubbleToolbarProps) {
     <BubbleMenu
       editor={editor}
       shouldShow={({ editor: activeEditor }) => activeEditor.state.selection.empty === false}
-      tippyOptions={{ duration: 100, placement: "top", offset: [0, 8] }}
+      options={{ placement: "top", offset: 8 }}
     >
       <div className="flex items-center gap-1 rounded-lg border border-neutral-soft dark:border-slate-700 bg-white dark:bg-slate-900 p-1 shadow-xl">
         <Action active={editor.isActive("bold")} label="Bold" onClick={() => editor.chain().focus().toggleBold().run()} />

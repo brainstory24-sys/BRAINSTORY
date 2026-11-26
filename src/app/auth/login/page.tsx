@@ -27,7 +27,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
 
   return (
     <main className="min-h-screen grid lg:grid-cols-2 bg-white text-primary">
-      <section className="hidden lg:flex flex-col justify-center gap-10 bg-gradient-to-br from-primary via-[#05506b] to-accent px-16 text-white">
+      <section className="hidden lg:flex flex-col justify-center gap-10 bg-primary px-16 text-white">
         <div className="flex items-center gap-4">
           <div className="relative h-16 w-16 rounded-2xl bg-white overflow-hidden">
             <Image

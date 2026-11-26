@@ -1,3 +1,4 @@
+import { requireAdminProfile } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import ContentManager from "@/components/admin/ContentManager";
 import { CONTENT_CONFIG, isContentType } from "@/lib/content-config";
@@ -15,6 +16,7 @@ export async function generateMetadata({ params }: ContentPageProps) {
 }
 
 export default async function AppContentPage({ params }: ContentPageProps) {
+  await requireAdminProfile();
   const { type } = await params;
   if (!isContentType(type)) {
     notFound();

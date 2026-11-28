@@ -1,7 +1,21 @@
-import type { NextConfig } from "next";
-import { buildContentSecurityPolicy } from "./src/lib/security-headers";
-
 const isProduction = process.env.NODE_ENV === "production";
+
+function buildContentSecurityPolicy() {
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+    "script-src-attr 'none'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "connect-src 'self' ws: wss:",
+    "frame-src https://www.google.com https://maps.google.com",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
 
 const securityHeaders = [
   ...(!isProduction ? [{ key: "Content-Security-Policy", value: buildContentSecurityPolicy() }] : []),
@@ -16,7 +30,7 @@ const securityHeaders = [
     : []),
 ];
 
-const nextConfig: NextConfig = {
+const nextConfig = {
   agentRules: false,
   // Do not advertise the framework in the X-Powered-By header.
   poweredByHeader: false,

@@ -14,10 +14,11 @@ function isSameOrigin(request: NextRequest): boolean {
   if (!origin) return fetchSite !== "same-site";
 
   try {
-    const expected = production && process.env.SITE_URL
-      ? new URL(process.env.SITE_URL).origin
-      : request.nextUrl.origin;
-    return origin === expected;
+    // Compare against the host serving this request. SITE_URL is the canonical
+    // public URL, but production can also be reached through an allowed alias
+    // (for example, the hosting provider's domain); browser same-origin
+    // requests from that host must still be accepted.
+    return origin === request.nextUrl.origin;
   } catch {
     return false;
   }

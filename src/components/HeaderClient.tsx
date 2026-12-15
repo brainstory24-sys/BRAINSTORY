@@ -51,6 +51,7 @@ export default function HeaderClient({ lang, labels }: HeaderClientProps) {
       label: labels.resources,
       children: [
         { label: labels.impactTitle, href: "/impact" },
+        { label: labels.booklet, href: "/booklet" },
         { label: labels.contactTitle, href: "/contact" },
       ],
     },

@@ -66,6 +66,7 @@ const dictionary = {
     latest: "Latest",
     resources: "Resources",
     subscribeUpdates: "Subscribe to updates",
+    booklet: "Activity Booklet 2026",
   },
   so: {
     home: "Hoyga",
@@ -120,6 +121,7 @@ const dictionary = {
     latest: "Ugu Dambeeyay",
     resources: "Agabka",
     subscribeUpdates: "Iska qor war-cusbooneysiinta",
+    booklet: "Buug-yaraha Hawlaha 2026",
   },
 } as const;
 

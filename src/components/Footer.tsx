@@ -47,6 +47,7 @@ export default async function Footer() {
         { href: "/projects", label: t.projects },
         { href: "/advocacy", label: t.advocacyTitle },
         { href: "/articles", label: t.latestArticles },
+        { href: "/booklet", label: t.booklet },
       ],
     },
   ];

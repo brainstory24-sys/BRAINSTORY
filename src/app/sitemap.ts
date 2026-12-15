@@ -10,6 +10,7 @@ const STATIC_PATHS = [
   "/projects",
   "/advocacy",
   "/impact",
+  "/booklet",
   "/articles",
   "/governance",
   "/policies",

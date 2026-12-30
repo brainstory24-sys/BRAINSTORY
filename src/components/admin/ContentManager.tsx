@@ -10,6 +10,7 @@ import {
   type ContentType,
 } from "@/lib/content-config";
 import { showToast } from "@/lib/toast";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 type ContentManagerProps = {
   type: ContentType;
@@ -38,6 +39,7 @@ function valuesFromItem(config: ContentConfig, item: ContentItem): Values {
 }
 
 export default function ContentManager({ type, initialItems }: ContentManagerProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const config = CONTENT_CONFIG[type];
   const [items, setItems] = useState<ContentItem[]>(initialItems);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -157,7 +159,7 @@ export default function ContentManager({ type, initialItems }: ContentManagerPro
   }
 
   async function handleDelete(item: ContentItem) {
-    if (!window.confirm(`Delete "${String(item[config.titleKey])}"?`)) return;
+    if (!(await confirmDelete({ itemName: String(item[config.titleKey]) }))) return;
     const result = await request(`/api/content/${type}/${item.id}`, "DELETE");
     if (result) {
       setItems((prev) => prev.filter((entry) => entry.id !== item.id));
@@ -318,6 +320,7 @@ export default function ContentManager({ type, initialItems }: ContentManagerPro
           </ul>
         )}
       </section>
+      {deleteConfirmDialog}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import ImageCropper from "@/components/admin/ImageCropper";
 import { showToast } from "@/lib/toast";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 type CoverImageFieldProps = {
   value: string;
@@ -16,6 +17,7 @@ type Pending = { image: HTMLImageElement; name: string; transparent: boolean };
 
 /** Cover image picker: crop and upload a file from the computer, or paste an image URL. */
 export default function CoverImageField({ value, onChange, label = "Cover image", aspect = 16 / 9 }: CoverImageFieldProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -115,7 +117,9 @@ export default function CoverImageField({ value, onChange, label = "Cover image"
           {value ? (
             <button
               className="h-10 px-4 rounded-lg border border-neutral-soft dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
-              onClick={() => onChange("")}
+              onClick={async () => {
+                if (await confirmDelete({ title: "Remove this image?", itemName: label, detail: "The image will be cleared when you save." })) onChange("");
+              }}
               type="button"
             >
               Remove
@@ -130,6 +134,7 @@ export default function CoverImageField({ value, onChange, label = "Cover image"
           value={value}
         />
       </div>
+      {deleteConfirmDialog}
     </div>
   );
 }

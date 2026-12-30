@@ -67,6 +67,7 @@ const dictionary = {
     resources: "Resources",
     subscribeUpdates: "Subscribe to updates",
     booklet: "Activity Booklet 2026",
+    report: "Report",
   },
   so: {
     home: "Hoyga",
@@ -122,6 +123,7 @@ const dictionary = {
     resources: "Agabka",
     subscribeUpdates: "Iska qor war-cusbooneysiinta",
     booklet: "Buug-yaraha Hawlaha 2026",
+    report: "Warbixin",
   },
 } as const;
 

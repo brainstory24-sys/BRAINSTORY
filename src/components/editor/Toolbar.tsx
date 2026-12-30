@@ -2,6 +2,7 @@
 
 import type { Editor } from "@tiptap/react";
 import { useState } from "react";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 type ToolbarProps = {
   editor: Editor;
@@ -34,6 +35,7 @@ function ToolbarButton({
 }
 
 export default function Toolbar({ editor, onOpenImageModal, onOpenGalleryModal }: ToolbarProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const [linkInputOpen, setLinkInputOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState("");
 
@@ -138,10 +140,16 @@ export default function Toolbar({ editor, onOpenImageModal, onOpenGalleryModal }
           }
         />
         <ToolbarButton label="+Row" onClick={() => editor.chain().focus().addRowAfter().run()} />
-        <ToolbarButton label="-Row" onClick={() => editor.chain().focus().deleteRow().run()} />
+        <ToolbarButton label="-Row" onClick={async () => {
+          if (await confirmDelete({ title: "Delete this table row?", itemName: "selected row", detail: "Its contents will be removed from the draft." })) editor.chain().focus().deleteRow().run();
+        }} />
         <ToolbarButton label="+Col" onClick={() => editor.chain().focus().addColumnAfter().run()} />
-        <ToolbarButton label="-Col" onClick={() => editor.chain().focus().deleteColumn().run()} />
-        <ToolbarButton label="No Table" onClick={() => editor.chain().focus().deleteTable().run()} />
+        <ToolbarButton label="-Col" onClick={async () => {
+          if (await confirmDelete({ title: "Delete this table column?", itemName: "selected column", detail: "Its contents will be removed from the draft." })) editor.chain().focus().deleteColumn().run();
+        }} />
+        <ToolbarButton label="No Table" onClick={async () => {
+          if (await confirmDelete({ title: "Delete this table?", itemName: "selected table", detail: "The table and its contents will be removed from the draft." })) editor.chain().focus().deleteTable().run();
+        }} />
       </div>
 
       {linkInputOpen ? (
@@ -173,6 +181,7 @@ export default function Toolbar({ editor, onOpenImageModal, onOpenGalleryModal }
           </button>
         </div>
       ) : null}
+      {deleteConfirmDialog}
     </div>
   );
 }

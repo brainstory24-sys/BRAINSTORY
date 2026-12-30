@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { showToast } from "@/lib/toast";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 type FileFieldProps = {
   value: string;
@@ -12,6 +13,7 @@ type FileFieldProps = {
 
 /** Document picker: upload a PDF or paste a link to a file hosted elsewhere. */
 export default function FileField({ value, onChange, label, required }: FileFieldProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
 
@@ -74,7 +76,9 @@ export default function FileField({ value, onChange, label, required }: FileFiel
               </a>
               <button
                 className="h-10 px-4 rounded-lg border border-neutral-soft dark:border-slate-700 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800"
-                onClick={() => onChange("")}
+                onClick={async () => {
+                  if (await confirmDelete({ title: "Remove this file?", itemName: label, detail: "The attached file will be cleared when you save." })) onChange("");
+                }}
                 type="button"
               >
                 Remove
@@ -90,6 +94,7 @@ export default function FileField({ value, onChange, label, required }: FileFiel
           value={value}
         />
       </div>
+      {deleteConfirmDialog}
     </div>
   );
 }

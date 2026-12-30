@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import ImageCropper from "@/components/admin/ImageCropper";
 import { showToast } from "@/lib/toast";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 type ImageListFieldProps = {
   label: string;
@@ -24,6 +25,7 @@ const toList = (value: string) =>
 
 /** A reorderable list of photos: upload new ones (with cropping), remove, or move them up and down. */
 export default function ImageListField({ label, help, value, onChange, aspect = 16 / 9 }: ImageListFieldProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -164,7 +166,11 @@ export default function ImageListField({ label, help, value, onChange, aspect = 
                   </div>
                   <button
                     className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                    onClick={() => commit(images.filter((_, i) => i !== index))}
+                    onClick={async () => {
+                      if (await confirmDelete({ title: "Remove this photo?", itemName: src, detail: "The photo will be removed from this list when you save." })) {
+                        commit(images.filter((_, i) => i !== index));
+                      }
+                    }}
                     type="button"
                   >
                     Remove
@@ -216,6 +222,7 @@ export default function ImageListField({ label, help, value, onChange, aspect = 
           </button>
         </div>
       </div>
+      {deleteConfirmDialog}
     </div>
   );
 }

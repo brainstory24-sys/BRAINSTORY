@@ -268,7 +268,7 @@ export default async function AppBlogsPage({ searchParams }: BlogsPageProps) {
                       >
                         Edit
                       </Link>
-                      <DeleteBlogForm action={deleteBlogAction} blogId={blog.id} />
+                      <DeleteBlogForm action={deleteBlogAction} blogId={blog.id} blogTitle={blog.title} />
                     </div>
                   </td>
                 </tr>

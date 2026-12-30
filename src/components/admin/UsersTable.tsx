@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { showToast } from "@/lib/toast";
 import { canManageRole, isRole, type Role } from "@/lib/users";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 export type UserRow = {
   id: string;
@@ -44,6 +45,7 @@ type UsersTableProps = {
 };
 
 export default function UsersTable({ users, viewer }: UsersTableProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const router = useRouter();
   const [rows, setRows] = useState<UserRow[]>(users);
   const [query, setQuery] = useState("");
@@ -51,7 +53,7 @@ export default function UsersTable({ users, viewer }: UsersTableProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function handleDelete(user: UserRow) {
-    if (!window.confirm(`Delete ${user.full_name}? Their articles stay on the website without an author.`)) return;
+    if (!(await confirmDelete({ itemName: user.full_name, detail: "Their articles will stay on the website without an author. This action cannot be undone." }))) return;
 
     setDeletingId(user.id);
     try {
@@ -187,6 +189,7 @@ export default function UsersTable({ users, viewer }: UsersTableProps) {
           </div>
         ) : null}
       </div>
+      {deleteConfirmDialog}
     </div>
   );
 }

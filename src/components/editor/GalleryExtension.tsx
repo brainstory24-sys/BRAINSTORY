@@ -5,6 +5,7 @@ import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tip
 import { useRef, useState } from "react";
 import { isHttpUrl } from "@/components/editor/editor-utils";
 import { uploadImageFiles } from "@/components/editor/upload-images";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 type GalleryImage = { src: string; alt: string };
 
@@ -19,6 +20,7 @@ declare module "@tiptap/core" {
 }
 
 function GalleryNodeView({ node, updateAttributes, deleteNode, selected }: NodeViewProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const [urlInput, setUrlInput] = useState("");
   const [altInput, setAltInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,8 @@ function GalleryNodeView({ node, updateAttributes, deleteNode, selected }: NodeV
     }
   }
 
-  function removeImage(index: number) {
+  async function removeImage(index: number) {
+    if (!(await confirmDelete({ title: "Remove this photo?", itemName: images[index]?.alt || `photo ${index + 1}`, detail: "The photo will be removed from this draft." }))) return;
     updateAttributes({
       images: images.filter((_, currentIndex) => currentIndex !== index),
     });
@@ -101,7 +104,9 @@ function GalleryNodeView({ node, updateAttributes, deleteNode, selected }: NodeV
         ))}
         <button
           className="rounded-md border border-rose-300 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-          onClick={deleteNode}
+          onClick={async () => {
+            if (await confirmDelete({ title: "Remove this gallery?", itemName: "the selected gallery", detail: "The gallery and its photos will be removed from this draft." })) deleteNode();
+          }}
           type="button"
         >
           Remove Gallery
@@ -193,6 +198,7 @@ function GalleryNodeView({ node, updateAttributes, deleteNode, selected }: NodeV
           </div>
         ))}
       </div>
+      {deleteConfirmDialog}
     </NodeViewWrapper>
   );
 }

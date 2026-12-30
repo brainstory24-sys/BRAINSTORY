@@ -11,6 +11,7 @@ const STATIC_PATHS = [
   "/advocacy",
   "/impact",
   "/booklet",
+  "/report",
   "/articles",
   "/governance",
   "/policies",

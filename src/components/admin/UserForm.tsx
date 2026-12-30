@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { showToast } from "@/lib/toast";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 import {
   MIN_PASSWORD_LENGTH,
   ROLES,
@@ -46,6 +47,7 @@ function generatePassword(length = 16): string {
 }
 
 export default function UserForm({ viewer, user }: UserFormProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const router = useRouter();
   const editing = Boolean(user);
   const isSelf = user?.id === viewer.id;
@@ -137,7 +139,7 @@ export default function UserForm({ viewer, user }: UserFormProps) {
 
   async function handleDelete() {
     if (!user) return;
-    if (!window.confirm(`Delete ${user.full_name}? Their articles stay on the website without an author.`)) return;
+    if (!(await confirmDelete({ itemName: user.full_name, detail: "Their articles will stay on the website without an author." }))) return;
     setBusy(true);
     const ok = await send(`/api/users/${user.id}`, "DELETE");
     setBusy(false);
@@ -361,6 +363,7 @@ export default function UserForm({ viewer, user }: UserFormProps) {
           ))}
         </div>
       </aside>
+      {deleteConfirmDialog}
     </div>
   );
 }

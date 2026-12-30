@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { showToast } from "@/lib/toast";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 export type SubscriberRow = {
   id: string;
@@ -31,6 +32,7 @@ const inputClass =
   "h-12 w-full rounded-md border border-neutral-soft dark:border-slate-700 bg-transparent px-4 focus:outline-none focus:ring-2 focus:ring-accent/50";
 
 export default function SubscribersManager({ initialRows, emailReady }: SubscribersManagerProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const [rows, setRows] = useState<SubscriberRow[]>(initialRows);
   const [query, setQuery] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -75,7 +77,7 @@ export default function SubscribersManager({ initialRows, emailReady }: Subscrib
   }
 
   async function handleDelete(row: SubscriberRow) {
-    if (!window.confirm(`Remove ${row.email} from the list?`)) return;
+    if (!(await confirmDelete({ title: "Remove subscriber?", itemName: row.email, detail: "This address will be deleted from the subscriber list." }))) return;
     setBusyId(row.id);
     const result = await request(`/api/subscribers/${row.id}`, "DELETE");
     setBusyId(null);
@@ -261,6 +263,7 @@ export default function SubscribersManager({ initialRows, emailReady }: Subscrib
           )}
         </section>
       </div>
+      {deleteConfirmDialog}
     </div>
   );
 }

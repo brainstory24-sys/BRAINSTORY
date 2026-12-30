@@ -4,6 +4,7 @@ import { useState } from "react";
 import CoverImageField from "@/components/admin/CoverImageField";
 import { PROGRAM_ICONS, type Program } from "@/lib/program-data";
 import { showToast } from "@/lib/toast";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 type ProgramsManagerProps = {
   initialPrograms: Program[];
@@ -15,6 +16,7 @@ const inputClass =
   "h-12 rounded-lg border border-neutral-soft dark:border-slate-700 bg-transparent px-4 focus:outline-none focus:ring-2 focus:ring-accent/50";
 
 export default function ProgramsManager({ initialPrograms }: ProgramsManagerProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const [programs, setPrograms] = useState<Program[]>(initialPrograms);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -115,7 +117,7 @@ export default function ProgramsManager({ initialPrograms }: ProgramsManagerProp
   }
 
   async function handleDelete(program: Program) {
-    if (!window.confirm(`Delete "${program.title}"?`)) return;
+    if (!(await confirmDelete({ itemName: program.title }))) return;
     const result = await request(`/api/programs/${program.id}`, "DELETE");
     if (result) {
       setPrograms((prev) => prev.filter((p) => p.id !== program.id));
@@ -371,6 +373,7 @@ export default function ProgramsManager({ initialPrograms }: ProgramsManagerProp
           </ul>
         )}
       </section>
+      {deleteConfirmDialog}
     </div>
   );
 }

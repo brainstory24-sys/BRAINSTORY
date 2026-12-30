@@ -4,6 +4,7 @@ import { mergeAttributes } from "@tiptap/core";
 import Image from "@tiptap/extension-image";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { useRef, type MouseEvent as ReactMouseEvent } from "react";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 export type CustomImageAlignment = "left" | "center" | "right";
 
@@ -26,6 +27,7 @@ declare module "@tiptap/core" {
 
 function ImageNodeView(props: NodeViewProps) {
   const { node, selected, updateAttributes, deleteNode } = props;
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const dragState = useRef<{ startX: number; startY: number; startWidth: number; startHeight: number } | null>(
     null,
   );
@@ -154,7 +156,9 @@ function ImageNodeView(props: NodeViewProps) {
             />
             <button
               className="rounded-md border border-rose-300 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-              onClick={deleteNode}
+              onClick={async () => {
+                if (await confirmDelete({ title: "Remove this image?", itemName: node.attrs.alt || "selected image", detail: "The image will be removed from this draft." })) deleteNode();
+              }}
               type="button"
             >
               Remove
@@ -176,6 +180,7 @@ function ImageNodeView(props: NodeViewProps) {
           type="button"
         />
       </div>
+      {deleteConfirmDialog}
     </NodeViewWrapper>
   );
 }

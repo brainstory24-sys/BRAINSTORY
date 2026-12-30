@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { showToast } from "@/lib/toast";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 export type MessageRow = {
   id: string;
@@ -56,6 +57,7 @@ async function call(url: string, method: string, body?: unknown) {
 }
 
 export default function MessagesManager({ initial, emailReady }: MessagesManagerProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const router = useRouter();
   const [messages, setMessages] = useState<MessageRow[]>(initial);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export default function MessagesManager({ initial, emailReady }: MessagesManager
   }
 
   async function remove(item: MessageRow) {
-    if (!window.confirm(`Delete the message from ${item.name}? This cannot be undone.`)) return;
+    if (!(await confirmDelete({ itemName: `message from ${item.name}`, detail: "The message and its replies will be permanently removed." }))) return;
     if (await call(`/api/messages/${item.id}`, "DELETE")) {
       setMessages((prev) => prev.filter((m) => m.id !== item.id));
       setSelectedId(null);
@@ -306,6 +308,7 @@ export default function MessagesManager({ initial, emailReady }: MessagesManager
           </div>
         )}
       </section>
+      {deleteConfirmDialog}
     </div>
   );
 }

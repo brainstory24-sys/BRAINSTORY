@@ -2,6 +2,7 @@
 
 import { showToast } from "@/lib/toast";
 import { useMemo, useState } from "react";
+import { useDeleteConfirmation } from "@/components/admin/DeleteConfirmDialog";
 
 type Category = {
   id: string;
@@ -14,6 +15,7 @@ type CategoriesManagerProps = {
 };
 
 export default function CategoriesManager({ initialCategories }: CategoriesManagerProps) {
+  const { confirmDelete, deleteConfirmDialog } = useDeleteConfirmation();
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -101,8 +103,8 @@ export default function CategoriesManager({ initialCategories }: CategoriesManag
     }
   }
 
-  async function handleDelete(categoryId: string) {
-    const confirmed = window.confirm("Delete this category?");
+  async function handleDelete(category: Category) {
+    const confirmed = await confirmDelete({ itemName: category.name, detail: "Any content already assigned to this category will remain published." });
     if (!confirmed) {
       return;
     }
@@ -111,15 +113,15 @@ export default function CategoriesManager({ initialCategories }: CategoriesManag
     setSuccess(null);
 
     try {
-      const response = await fetch(`/api/categories/${categoryId}`, { method: "DELETE" });
+      const response = await fetch(`/api/categories/${category.id}`, { method: "DELETE" });
       const result = (await response.json()) as { success?: boolean; error?: string };
       if (!response.ok || !result.success) {
         setError(result.error ?? "Failed to delete category.");
         return;
       }
 
-      setCategories((prev) => prev.filter((item) => item.id !== categoryId));
-      if (editingId === categoryId) {
+      setCategories((prev) => prev.filter((item) => item.id !== category.id));
+      if (editingId === category.id) {
         resetForm();
       }
       setSuccess("Category deleted.");
@@ -216,7 +218,7 @@ export default function CategoriesManager({ initialCategories }: CategoriesManag
                         </button>
                         <button
                           className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                          onClick={() => handleDelete(category.id)}
+                          onClick={() => handleDelete(category)}
                           type="button"
                         >
                           Delete
@@ -236,6 +238,7 @@ export default function CategoriesManager({ initialCategories }: CategoriesManag
           </table>
         </div>
       </section>
+      {deleteConfirmDialog}
     </div>
   );
 }
